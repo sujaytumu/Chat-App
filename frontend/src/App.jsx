@@ -35,6 +35,7 @@ import { useEffect, useRef, useState, lazy, Suspense } from "react";
 import { useChatStore } from "./store/useChatStore";
 import { notePath } from "./lib/tabNav";
 import { startVersionWatcher, GlobalUpdatePill, UpdatePopup } from "./lib/versionCheck";
+import { installMediaGuard } from "./lib/mediaGuard";
 import { syncPrefsToWorker } from "./lib/soundSettings";
 import { syncQuietHours, refreshQuietHoursZone } from "./lib/quietHours";
 
@@ -258,6 +259,7 @@ const App = () => {
 
   // Move to the newest build whenever a newer one is deployed (no stale UI).
   useEffect(() => startVersionWatcher(), []);
+  useEffect(() => { installMediaGuard(); }, []); // nothing else plays while a call is on
 
   if (isCheckingAuth && !authUser)
     return (

@@ -49,6 +49,7 @@ const Tile = ({ stream, name, label, pic, muted, videoOn, mirror, contain, self,
       {/* Always rendered: it also carries the person's voice, even with no picture */}
       <video
         ref={ref}
+        data-call-media="1"
         autoPlay
         playsInline
         poster={TRANSPARENT_POSTER}
