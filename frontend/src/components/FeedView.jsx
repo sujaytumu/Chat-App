@@ -610,6 +610,7 @@ const PostSong = ({ song, id }) => {
     const entry = {
       ratio: 0,
       play: () => {
+        if (document.querySelector("#call-remote-audio, [data-call-media]")) return; // a call is on: post songs stay quiet
         const a = getAudio();
         if (!a.currentTime && song.start) a.currentTime = song.start;
         a.muted = songsMuted;
