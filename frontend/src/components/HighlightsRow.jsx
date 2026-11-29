@@ -1,7 +1,7 @@
 import { useRef } from "react";
 import { Plus, Play, Headphones, FileText, Bookmark } from "lucide-react";
 import { optimizeImage } from "../lib/cdn";
-import { HL_GRADIENT, HL_ACCENT, HL_ACCENT_SOFT } from "../lib/highlightTheme";
+import { HL_GRADIENT, HL_ACCENT, HL_ACCENT_SOFT, toneFor } from "../lib/highlightTheme";
 
 // A small picture of one update (a saved status or a status being picked): photo, colour card for text, icon otherwise.
 export const UpdateThumb = ({ item, size = 160, className = "" }) => {
@@ -71,7 +71,7 @@ const HighlightsRow = ({ highlights, isOwn, onOpen, onNew, onEdit, showOwner = f
           }}
           className="shrink-0 w-[76px] flex flex-col items-center gap-2 active:scale-95 transition-transform select-none"
         >
-          <span className="size-[76px] rounded-full p-[3px]" style={{ background: HL_GRADIENT }}>
+          <span className="size-[76px] rounded-full p-[3px]" style={{ background: toneFor(h).gradient }}>
             <span className="block size-full rounded-full overflow-hidden border-[3px] border-wa-bg">
               <UpdateThumb item={coverItem(h)} size={200} className="size-full" />
             </span>

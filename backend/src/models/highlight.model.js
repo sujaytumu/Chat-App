@@ -32,6 +32,8 @@ const highlightSchema = new mongoose.Schema(
     title: { type: String, required: true, trim: true, maxlength: 20 },
     // Optional chosen cover picture (URL). Without it the app uses the first picture / colour.
     cover: { type: String, default: "" },
+    // Colour tone of the ring (0-7 chosen by the owner); -1 = the app picks one that suits this highlight.
+    tone: { type: Number, default: -1 },
     // Who can see this whole highlight (on top of each update's own audience): everyone, everyone except…, only…
     audience: {
       mode: { type: String, enum: ["all", "except", "only"], default: "all" },

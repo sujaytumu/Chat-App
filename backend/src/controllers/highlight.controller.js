@@ -75,6 +75,7 @@ const present = (h, viewerId) => {
     _id: h._id,
     title: h.title,
     cover: h.cover || "",
+    tone: Number.isInteger(h.tone) ? h.tone : -1,
     updatedAt: h.updatedAt,
     user: h.userId?._id ? h.userId : undefined,
     items,
@@ -166,7 +167,8 @@ export const createHighlight = async (req, res) => {
     const found = await Status.find({ _id: { $in: statusIds }, userId: myId }).sort({ createdAt: 1 });
     if (!found.length) return res.status(404).json({ error: "Those statuses are no longer available" });
     const audience = cleanAudience(req.body?.audience, myId) || (await defaultAudienceFor(myId, "highlights"));
-    const h = await Highlight.create({ userId: myId, title, items: found.map(toItem), ...(audience ? { audience } : {}) });
+    const toneIn = Number(req.body?.tone);
+    const h = await Highlight.create({ userId: myId, title, items: found.map(toItem), ...(audience ? { audience } : {}), ...(Number.isInteger(toneIn) && toneIn >= 0 && toneIn < 8 ? { tone: toneIn } : {}) });
     res.status(201).json(present(h, myId));
   } catch (error) {
     console.log("Error in createHighlight controller:", error.message);
@@ -187,6 +189,10 @@ export const updateHighlight = async (req, res) => {
       const audience = cleanAudience(req.body.audience, myId);
       if (!audience) return res.status(400).json({ error: "Pick at least one person to share with" });
       h.audience = audience;
+    }
+    if (req.body?.tone !== undefined) {
+      const tn = Number(req.body.tone);
+      h.tone = Number.isInteger(tn) && tn >= 0 && tn < 8 ? tn : -1;
     }
     if (title !== undefined) {
       const t = cleanTitle(title);

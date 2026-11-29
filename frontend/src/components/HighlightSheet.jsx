@@ -5,7 +5,7 @@ import toast from "react-hot-toast";
 import { axiosInstance } from "../lib/axios";
 import { UpdateThumb } from "./HighlightsRow";
 import StatusAudienceSheet, { audienceLabel } from "./StatusAudienceSheet";
-import { HL_GRADIENT, HL_ACCENT, HL_ACCENT_SOFT, HL_ACCENT_TEXT, HL_SHADOW } from "../lib/highlightTheme";
+import { HL_TONES, HL_GRADIENT, HL_ACCENT, HL_ACCENT_SOFT, HL_ACCENT_TEXT, HL_SHADOW } from "../lib/highlightTheme";
 import { useBackToClose } from "../lib/useBackToClose";
 
 const monthLabel = (iso) => new Date(iso).toLocaleDateString([], { month: "long", year: "numeric" });
@@ -21,6 +21,8 @@ const HighlightSheet = ({ statuses, highlights, preselect = null, editing = null
   useBackToClose(true, onClose); // phone Back closes this, instead of leaving the page behind it
   const [target, setTarget] = useState(editing ? editing._id : "new"); // "new" or a highlight id
   const [title, setTitle] = useState(editing ? editing.title : "");
+  const [tone, setTone] = useState(Number.isInteger(editing?.tone) ? editing.tone : -1); // ring colour: -1 = chosen by the app
+  const toneDirty = !!editing && tone !== (Number.isInteger(editing?.tone) ? editing.tone : -1);
   const [picked, setPicked] = useState(() => new Set(preselect ? [preselect] : []));
   const [busy, setBusy] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -88,20 +90,21 @@ const HighlightSheet = ({ statuses, highlights, preselect = null, editing = null
 
   const chosen = available.filter((s) => picked.has(s._id)).map((s) => s._id);
   const renamed = !!editing && title.trim() && title.trim() !== editing.title;
-  const canSave = !busy && (target === "new" ? chosen.length > 0 : chosen.length > 0 || renamed || (!!editing && audienceDirty));
+  const canSave = !busy && (target === "new" ? chosen.length > 0 : chosen.length > 0 || renamed || toneDirty || (!!editing && audienceDirty));
 
   const save = async () => {
     if (!canSave) return;
     setBusy(true);
     try {
       if (target === "new") {
-        await axiosInstance.post("/highlights", { title: title.trim() || "Highlights", statusIds: chosen, audience });
+        await axiosInstance.post("/highlights", { title: title.trim() || "Highlights", statusIds: chosen, audience, ...(tone >= 0 ? { tone } : {}) });
         toast.success("Highlight created");
       } else {
         await axiosInstance.put(`/highlights/${target}`, {
           ...(renamed ? { title: title.trim() } : {}),
           ...(chosen.length ? { addStatusIds: chosen } : {}),
           ...(audienceDirty && editing ? { audience } : {}),
+          ...(toneDirty ? { tone } : {}),
         });
         toast.success(editing ? "Highlight updated" : "Added to highlight");
       }
@@ -176,6 +179,17 @@ const HighlightSheet = ({ statuses, highlights, preselect = null, editing = null
               style={{ "--tw-ring-color": HL_ACCENT }}
               maxLength={20}
             />
+          )}
+
+          {(target === "new" || editing) && (
+            <div className="mb-4">
+              <p className="text-[12.5px] text-wa-muted mb-2">Ring colour</p>
+              <div className="flex gap-3 overflow-x-auto no-scrollbar py-1">
+                {HL_TONES.map((t, i) => (
+                  <button key={t.name} type="button" onClick={() => setTone(i)} aria-label={t.name} className="shrink-0 size-9 rounded-full active:scale-90 transition-transform" style={{ background: t.gradient, boxShadow: tone === i ? `0 0 0 2px rgb(var(--wa-bg, 11 20 26)), 0 0 0 4px ${t.accent}` : "none" }} />
+                ))}
+              </div>
+            </div>
           )}
 
           {(target === "new" || editing) && (
