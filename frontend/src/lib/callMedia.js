@@ -1,3 +1,21 @@
+// Echo ("my own words come back until the call ends"): make sure the phone's echo canceller, noise filter and
+// auto-volume are really ON for the microphone, including the Chrome/Android WebView specific switches.
+// Best effort: a device that refuses a setting simply keeps what it has.
+function hardenEchoControl(stream) {
+  try {
+    stream.getAudioTracks().forEach((track) => {
+      track.applyConstraints({
+        echoCancellation: true,
+        noiseSuppression: true,
+        autoGainControl: true,
+        advanced: [{ echoCancellation: true }, { googEchoCancellation: true }, { googEchoCancellation2: true }, { googDAEchoCancellation: true }, { googNoiseSuppression: true }, { googHighpassFilter: true }],
+      }).catch(() => {});
+    });
+  } catch {
+    /* not supported - keep the defaults */
+  }
+}
+
 // Microphone / camera for calls, with the Android app's permission quirks handled in one place.
 // - Mic busy for a moment (NotReadableError / AbortError): try again shortly.
 // - Permission denied inside the Android app: ask Android for it explicitly, then try once more.
@@ -31,7 +49,9 @@ export async function getCallStream(constraints) {
   let lastErr;
   for (let attempt = 0; attempt < 4; attempt++) {
     try {
-      return await navigator.mediaDevices.getUserMedia(constraints);
+      const got = await navigator.mediaDevices.getUserMedia(constraints);
+      hardenEchoControl(got);
+      return got;
     } catch (err) {
       lastErr = err;
       const n = err?.name;

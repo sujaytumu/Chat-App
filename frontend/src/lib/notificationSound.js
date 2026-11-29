@@ -150,12 +150,27 @@ export function vibrateForCall() {
 // the call has been picked up.
 export function signalCallConnected() {
   stopRingtoneSound();
+  stopRingAgainSoon();
   try {
     navigator.vibrate?.(0);
     setTimeout(() => navigator.vibrate?.(160), 60);
   } catch {
     // ignore
   }
+}
+// A ring (the phone's own or the page's) can still be starting up at the very moment the call is answered, and then
+// plays on after pick-up. Stopping again shortly after, a few times, makes sure nothing keeps ringing during the call.
+export function stopRingAgainSoon() {
+  stopPhoneRing();
+  let seen = ringToken; // a NEW ring that starts meanwhile (another call) is never stopped by this
+  [400, 1200, 3000].forEach((ms) =>
+    setTimeout(() => {
+      if (ringToken !== seen) return;
+      stopRingtoneSound();
+      stopPhoneRing();
+      seen = ringToken; // stopping bumps the counter itself
+    }, ms)
+  );
 }
 // Two short buzzes when a call ends, so you can feel it is over without looking.
 export function vibrateCallEnded() {

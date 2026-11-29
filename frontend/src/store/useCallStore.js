@@ -6,7 +6,7 @@ import toast from "react-hot-toast";
 import { useAuthStore } from "./useAuthStore";
 import { axiosInstance } from "../lib/axios";
 import { acquireCallMedia, getCallStream } from "../lib/callMedia";
-import { startRingtone, stopRingtoneSound, warmRingtone, vibrateCallEnded, startRingback, startCallingTone, startBusyTone, primeAudio, shouldLeaveToSystemAlert, isRingtoneActive, isPhoneRinging, stopPhoneRing, hasPhoneRing, ensureCallCard } from "../lib/notificationSound";
+import { stopRingAgainSoon, startRingtone, stopRingtoneSound, warmRingtone, vibrateCallEnded, startRingback, startCallingTone, startBusyTone, primeAudio, shouldLeaveToSystemAlert, isRingtoneActive, isPhoneRinging, stopPhoneRing, hasPhoneRing, ensureCallCard } from "../lib/notificationSound";
 import { isGroupCallBusy } from "../lib/callBusy";
 
 // STUN alone frequently fails to establish a working media path on mobile
@@ -549,6 +549,7 @@ export const useCallStore = create((set, get) => ({
     if (!socket || !incomingOffer) return;
 
     get().stopRingtone();
+    stopRingAgainSoon(); // nothing may keep ringing once the call is picked up
     syncClock(socket);
     if (get().isAnswering) return; // already connecting: a second tap must not start a second answer
     set({ isAnswering: true });
