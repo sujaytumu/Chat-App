@@ -310,7 +310,8 @@ const Active = () => {
   const gridCls =
     count <= 1 ? "grid-cols-1" : count === 2 ? "grid-cols-1 md:grid-cols-2" : count <= 4 ? "grid-cols-2" : count <= 6 ? "grid-cols-2 md:grid-cols-3" : "grid-cols-3 md:grid-cols-4";
   const twoMode = count === 2 && !spot;
-  const uiOn = !twoMode || showUi || showPeople;
+  const overlayMode = twoMode || !!spot; // picture fills the screen; top bar and buttons float over it and fade
+  const uiOn = !overlayMode || showUi || showPeople;
   const bigTile = swap ? me : others[0];
   const renderTile = (t, small) => <Tile key={t.id} {...t} small={small} />;
   const canShare = canShareScreen() || isPhoneLike();
@@ -327,7 +328,7 @@ const Active = () => {
     {/* Kept mounted while minimized so everyone stays audible */}
     <div className={`wa-dark fixed inset-0 z-[200] bg-wa-bg flex flex-col ${minimized ? "opacity-0 pointer-events-none" : ""}`} aria-hidden={minimized}>
       {/* Top bar: name + lock + timer in the middle, switch-camera on the right */}
-      <div className={`flex items-center justify-center px-14 pt-[calc(14px+env(safe-area-inset-top))] pb-2 shrink-0 ${twoMode ? "absolute inset-x-0 top-0 z-20 bg-gradient-to-b from-black/60 to-transparent transition-opacity duration-300" : "relative"} ${uiOn ? "" : "opacity-0 pointer-events-none"}`}>
+      <div className={`flex items-center justify-center px-14 pt-[calc(14px+env(safe-area-inset-top))] pb-2 shrink-0 ${overlayMode ? "absolute inset-x-0 top-0 z-20 bg-gradient-to-b from-black/60 to-transparent transition-opacity duration-300" : "relative"} ${uiOn ? "" : "opacity-0 pointer-events-none"}`}>
         <div className="text-center min-w-0">
           <p className="text-[14.5px] text-wa-text truncate">{groupName}</p>
           <p className="text-[10.5px] text-wa-muted flex items-center justify-center gap-1">
@@ -370,6 +371,36 @@ const Active = () => {
           })}
         </div>
       ) : spot ? (
+        <div className="relative flex-1 min-h-0 bg-black" onClick={() => setShowUi((v) => !v)}>
+          {spot.self ? (
+            <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 bg-gradient-to-b from-[#0b1d16] to-black px-8 text-center">
+              <span className="size-20 rounded-full bg-[#25D366]/15 flex items-center justify-center text-[#25D366]">
+                <ScreenShare size={38} />
+              </span>
+              <p className="text-[19px] font-medium text-white">You&apos;re sharing your screen</p>
+              <p className="text-[13px] text-white/60">Everyone in the call can see what is on your screen</p>
+              <button
+                onClick={(e) => { e.stopPropagation(); toggleScreenShare(); }}
+                className="mt-1 h-11 px-7 rounded-full bg-[#F15C6D] text-white text-[14.5px] font-semibold flex items-center gap-2 active:scale-95 transition-transform"
+              >
+                <ScreenShareOff size={19} /> Stop sharing
+              </button>
+            </div>
+          ) : (
+            <div className="absolute inset-0 grid">{renderTile({ ...spot, label: `${spot.name}'s screen` })}</div>
+          )}
+          {/* everyone else: small rounded pictures along the top, like WhatsApp */}
+          <div className="absolute left-3 right-3 z-10 flex gap-2 overflow-x-auto no-scrollbar transition-all duration-300" style={{ top: showUi ? "calc(env(safe-area-inset-top) + 76px)" : "calc(env(safe-area-inset-top) + 12px)" }}>
+            {all
+              .filter((t) => t.id !== spot.id)
+              .map((t) => (
+                <div key={t.id} className="w-[86px] h-[116px] shrink-0 grid rounded-xl overflow-hidden border-2 border-white/25 shadow-lg">
+                  {renderTile(t, true)}
+                </div>
+              ))}
+          </div>
+        </div>
+      ) : spot ? (
         <div className="flex-1 min-h-0 flex flex-col gap-2 px-2 pb-2">
           <div className="flex-1 min-h-0 grid">{renderTile({ ...spot, label: spot.self ? "Your screen" : `${spot.name}'s screen` })}</div>
           <div className="h-24 shrink-0 flex gap-2 overflow-x-auto">
@@ -387,7 +418,7 @@ const Active = () => {
       )}
 
       <CallReactionLayer />
-      <div className={twoMode ? `absolute inset-x-0 bottom-0 z-20 transition-opacity duration-300 ${uiOn ? "" : "opacity-0 pointer-events-none"}` : "contents"}>
+      <div className={overlayMode ? `absolute inset-x-0 bottom-0 z-20 transition-opacity duration-300 ${uiOn ? "" : "opacity-0 pointer-events-none"}` : "contents"}>
       <CallReactionBar onEmoji={sendReaction} onHand={toggleHand} handOn={handUp} />
 
       {/* Bottom panel: same dark rounded sheet with labelled round buttons as 1-to-1 calls */}
