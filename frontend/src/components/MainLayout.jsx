@@ -1,3 +1,4 @@
+import { SquarePlus, Clapperboard, Search as SearchIcon } from "lucide-react";
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useChatStore } from "../store/useChatStore";
@@ -22,6 +23,21 @@ const TABS = ["/", "/status", "/calls", "/profile"];
 // Swipe order = the bottom bar: Chats, Updates, Post, Reels, Search, Calls, You (Post, Reels and Search are full-screen pages)
 const ORDER = TAB_ORDER;
 const FULL_SCREEN_LABEL = { "/post": "Post", "/reels": "Reels", "/explore": "Search" };
+
+// What shows beside the page while you swipe towards a full-screen tab (Post / Reels / Search): the tab's green
+// symbol with a soft spinning ring on a dark screen - never just a word on black.
+const PEEK_ICON = { "/post": SquarePlus, "/reels": Clapperboard, "/explore": SearchIcon };
+const FullScreenPeek = ({ path }) => {
+  const Icon = PEEK_ICON[path] || SquarePlus;
+  return (
+    <div className="h-full w-full bg-wa-bg flex items-center justify-center">
+      <div className="relative size-20 flex items-center justify-center">
+        <span className="absolute inset-0 rounded-full border-[3px] border-[#25D366]/20 border-t-[#25D366] animate-spin" />
+        <Icon size={30} className="text-[#25D366]" />
+      </div>
+    </div>
+  );
+};
 
 // The neighbouring tab is rendered next to the current one while you drag, so
 // the pages move together under your finger (and stop wherever you stop).
@@ -198,7 +214,7 @@ const MainLayout = ({ children }) => {
               <Suspense fallback={null}>
                 {(() => {
                   const Peek = PEEK[ORDER[peek]];
-                  return Peek ? <Peek /> : <div className="h-full w-full bg-black flex items-center justify-center text-white/50 text-[15px]">{FULL_SCREEN_LABEL[ORDER[peek]]}</div>;
+                  return Peek ? <Peek /> : <FullScreenPeek path={ORDER[peek]} />;
                 })()}
               </Suspense>
             </div>
