@@ -309,6 +309,13 @@ const isOtherCall = (id) => {
   return useCallStore.getState().callStatus === "calling";
 };
 
+// The callee's phone can answer "I'm ringing" (or even "answered") BEFORE the caller's own "call started" reply has come
+// back with the call id. Such an early signal used to be thrown away as "another call", so the caller stayed on
+// "Calling…" although the other phone was ringing. While placing a call, the first id that arrives is adopted.
+const adoptCallId = (id) => {
+  if (id && !currentCallId && useCallStore.getState().callStatus === "calling") currentCallId = id;
+};
+
 let pc = null;
 let callUsageBytes = 0; // approx. bytes sent + received in the current call (sampled every few seconds)
 let pendingCandidates = [];
@@ -1203,6 +1210,7 @@ export const useCallStore = create((set, get) => ({
     });
 
     socket.on("callAnswered", async ({ answer, callId, startedAt }) => {
+      adoptCallId(callId);
       if (isOtherCall(callId)) return;
       stopRingtoneSound(); // the calling / ringing tune ends the moment they pick up, not after setup
       if (!pc) {
@@ -1246,6 +1254,7 @@ export const useCallStore = create((set, get) => ({
     });
 
     socket.on("remoteDeviceRinging", (payload) => {
+      adoptCallId(payload?.callId);
       if (isOtherCall(payload?.callId)) return;
       if (get().callStatus === "calling") startRingback(); // caller hears the Talkies tune while it rings
       set({ isRemoteRinging: true });
@@ -1283,6 +1292,7 @@ export const useCallStore = create((set, get) => ({
     });
 
     socket.on("callRejected", (payload) => {
+      adoptCallId(payload?.callId);
       if (isOtherCall(payload?.callId) || get().callStatus === "idle") return;
       const busy = !!payload?.busy && get().callStatus === "calling";
       toast(busy ? "They're on another call" : "Call declined", { icon: busy ? "📞" : "📵" });
