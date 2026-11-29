@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { goTab } from "./tabNav";
+import { tabBackdrop } from "./tabLoader";
 
 // The phone tabs in bottom-bar order. Swiping left/right always goes to the neighbour in this list.
 export const TAB_ORDER = ["/", "/status", "/post", "/reels", "/explore", "/calls", "/profile"];
@@ -31,7 +32,10 @@ export function useTabSwipe(ref) {
     // The page follows the finger while you swipe (like WhatsApp), then slides away and the next tab slides in;
     // let go early and it springs back.
     let drag = null; // { dir, t0 } once the swipe is clearly sideways
+    let back = null; // the neighbour tab's green symbol, shown behind the page while it is dragged
+    const dropBack = () => { back?.remove(); back = null; };
     const reset = () => {
+      dropBack();
       el.style.transition = "";
       el.style.transform = "";
       el.style.opacity = "";
@@ -54,6 +58,10 @@ export function useTabSwipe(ref) {
         el.style.willChange = "transform, opacity";
       }
       const to = TAB_ORDER.indexOf(pathname) + drag.dir;
+      if (!back && to >= 0 && to < TAB_ORDER.length && el.parentElement) {
+        back = tabBackdrop(TAB_ORDER[to]);
+        el.parentElement.insertBefore(back, el);
+      }
       const edge = !(to >= 0 && to < TAB_ORDER.length); // no tab that way: it only gives a little, like a rubber band
       const w = el.clientWidth || window.innerWidth;
       const x = Math.max(-w, Math.min(w, dx * (edge ? 0.22 : 0.9)));

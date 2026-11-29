@@ -1,4 +1,4 @@
-import { SquarePlus, Clapperboard, Search as SearchIcon } from "lucide-react";
+import { SquarePlus, Clapperboard, Search as SearchIcon, MessageSquare, CircleDot, Phone, User } from "lucide-react";
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useChatStore } from "../store/useChatStore";
@@ -26,7 +26,7 @@ const FULL_SCREEN_LABEL = { "/post": "Post", "/reels": "Reels", "/explore": "Sea
 
 // What shows beside the page while you swipe towards a full-screen tab (Post / Reels / Search): the tab's green
 // symbol with a soft spinning ring on a dark screen - never just a word on black.
-const PEEK_ICON = { "/post": SquarePlus, "/reels": Clapperboard, "/explore": SearchIcon };
+const PEEK_ICON = { "/": MessageSquare, "/status": CircleDot, "/post": SquarePlus, "/reels": Clapperboard, "/explore": SearchIcon, "/calls": Phone, "/profile": User };
 const FullScreenPeek = ({ path }) => {
   const Icon = PEEK_ICON[path] || SquarePlus;
   return (
@@ -211,7 +211,7 @@ const MainLayout = ({ children }) => {
               className="absolute top-0 h-full w-full flex bg-wa-bg pointer-events-none"
               style={{ left: peek > tabIndex ? "100%" : "-100%" }}
             >
-              <Suspense fallback={null}>
+              <Suspense fallback={<FullScreenPeek path={ORDER[peek]} />}>
                 {(() => {
                   const Peek = PEEK[ORDER[peek]];
                   return Peek ? <Peek /> : <FullScreenPeek path={ORDER[peek]} />;
