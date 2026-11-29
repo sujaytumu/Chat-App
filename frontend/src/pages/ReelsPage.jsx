@@ -1699,9 +1699,9 @@ const ReelsPage = () => {
           <div ref={box} className="h-full w-full overflow-y-scroll snap-y snap-mandatory no-scrollbar overscroll-contain">
             {reels.map((r, idx) => (
               r.source === "instagram" ? (
-                <MemoInstaReel key={r._key || r._id} reel={r} active={r._id === (activeId || reels[0]._id)} near={idx === activeIdx + 1} mount={Math.abs(idx - activeIdx) <= 1} />
+                <MemoInstaReel key={r._key || r._id} reel={r} active={!creating && r._id === (activeId || reels[0]._id)} near={idx === activeIdx + 1} mount={Math.abs(idx - activeIdx) <= 1} />
               ) : (
-              <MemoReelItem key={r._key || r._id} reel={r} active={r._id === (activeId || reels[0]._id)} muted={muted} soundBlocked={soundBlocked} setMuted={cb.setMuted} onLike={cb.onLike} onComments={cb.onComments} onShare={cb.onShare} onSave={cb.onSave} onFollow={cb.onFollow} onMenu={setMenuFor} onRepost={cb.onRepost} onNext={cb.onNext} near={idx >= activeIdx - 1 && idx !== activeIdx && idx <= activeIdx + 2} mount={idx >= activeIdx - 1 && idx <= activeIdx + 2} far={Math.abs(idx - activeIdx) > 4} bg={Math.abs(idx - activeIdx) <= 2} onTag={cb.onTag} onUser={cb.onUser} />
+              <MemoReelItem key={r._key || r._id} reel={r} active={!creating && r._id === (activeId || reels[0]._id)} muted={muted} soundBlocked={soundBlocked} setMuted={cb.setMuted} onLike={cb.onLike} onComments={cb.onComments} onShare={cb.onShare} onSave={cb.onSave} onFollow={cb.onFollow} onMenu={setMenuFor} onRepost={cb.onRepost} onNext={cb.onNext} near={idx >= activeIdx - 1 && idx !== activeIdx && idx <= activeIdx + 2} mount={idx >= activeIdx - 1 && idx <= activeIdx + 2} far={Math.abs(idx - activeIdx) > 4} bg={Math.abs(idx - activeIdx) <= 2} onTag={cb.onTag} onUser={cb.onUser} />
               )
             ))}
           </div>
