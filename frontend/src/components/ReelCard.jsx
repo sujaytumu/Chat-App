@@ -33,6 +33,34 @@ const ReelCard = ({ reel }) => {
       </div>
     );
   }
+  // Instagram-style shared reel: the whole card is the tall picture, the poster's name sits on top over a soft
+  // shade, the caption sits at the bottom over another, a small play button in the middle.
+  const name = info?.user?.fullName || reel.by;
+  return (
+    <button onClick={() => navigate(`/reels?r=${reel.id}`)} className="block w-[230px] max-w-full mb-1 rounded-[18px] overflow-hidden shadow-md bg-black text-left">
+      <div className="relative aspect-[9/16] bg-black">
+        {info?.poster && <img src={info.poster} alt="" className="absolute inset-0 w-full h-full object-cover" loading="lazy" />}
+        <div className="absolute inset-x-0 top-0 h-20 bg-gradient-to-b from-black/60 to-transparent" />
+        <div className="absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-black/70 to-transparent" />
+        <div className="absolute top-2.5 left-2.5 right-2.5 flex items-center gap-2">
+          <span className="size-7 rounded-full overflow-hidden bg-white/20 ring-1 ring-white/40 flex items-center justify-center text-white text-[12px] font-semibold shrink-0">
+            {info?.user?.profilePic ? <img src={info.user.profilePic} alt="" className="size-full object-cover" /> : (name || "?").charAt(0).toUpperCase()}
+          </span>
+          <span className="flex-1 min-w-0 truncate text-white text-[13px] font-semibold drop-shadow">{name}</span>
+          <Film size={18} className="text-white drop-shadow shrink-0" />
+        </div>
+        <div className="absolute inset-0 flex items-center justify-center">
+          <span className="size-12 rounded-full bg-black/45 backdrop-blur-sm ring-1 ring-white/30 text-white flex items-center justify-center"><Play size={22} fill="currentColor" className="ml-0.5" /></span>
+        </div>
+        {info?.caption && <p className="absolute left-3 right-3 bottom-2.5 text-white text-[12.5px] leading-snug line-clamp-2 break-words drop-shadow">{info.caption}</p>}
+      </div>
+    </button>
+  );
+};
+
+// The earlier plain card layout, kept as it was (not used now).
+export const ReelCardClassic = ({ reel, info }) => {
+  const navigate = useNavigate();
   return (
     <button onClick={() => navigate(`/reels?r=${reel.id}`)} className="block w-[220px] max-w-full mb-1 rounded-2xl overflow-hidden shadow-md bg-black/10 text-left">
       <div className="relative aspect-[9/14] bg-black">
