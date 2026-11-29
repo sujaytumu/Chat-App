@@ -112,10 +112,10 @@ const UsernameSheet = ({ onClose }) => {
           {status.state === "ok" && <Check size={19} className="text-[#21C063]" />}
           {status.state === "bad" && <AlertCircle size={19} className="text-[#F15C6D]" />}
         </div>
-        <p className={`mt-1.5 text-[12px] min-h-[16px] ${status.state === "bad" ? "text-[#F15C6D]" : status.state === "ok" ? "text-[#21C063]" : "text-wa-muted"}`}>
+        <p className={`mt-1.5 text-[12px] ${status.state === "idle" ? "hidden" : "min-h-[16px]"} ${status.state === "bad" ? "text-[#F15C6D]" : status.state === "ok" ? "text-[#21C063]" : "text-wa-muted"}`}>
           {status.state === "bad" ? status.msg : status.state === "ok" ? "Available" : "3-24 characters: letters, numbers, . and _"}
         </p>
-        <button onClick={save} disabled={!canSave} className="mt-3 w-full h-12 rounded-full bg-[#21C063] text-[#0B141A] font-semibold disabled:opacity-40">
+        <button onClick={save} disabled={!canSave} className="mt-4 w-full h-12 rounded-full bg-[#21C063] text-[#0B141A] font-semibold disabled:opacity-40">
           {saving ? "Saving…" : current ? "Save username" : "Set username"}
         </button>
         {current && !dirty && (
@@ -125,14 +125,14 @@ const UsernameSheet = ({ onClose }) => {
         )}
 
         {current && (
-          <div className="mt-5 flex flex-col items-center">
-            <div className="rounded-2xl bg-white p-3">
-              {qr ? <img src={qr} alt="Your QR code" className="size-[200px]" /> : <div className="size-[200px] flex items-center justify-center"><Loader2 className="animate-spin text-black/40" /></div>}
+          <div className="mt-5 pt-5 border-t border-white/10 flex flex-col items-center">
+            <div className="rounded-3xl bg-white p-3 shadow-lg ring-4 ring-[#21C063]/25">
+              {qr ? <img src={qr} alt="Your QR code" className="size-[176px]" /> : <div className="size-[176px] flex items-center justify-center"><Loader2 className="animate-spin text-black/40" /></div>}
             </div>
-            <p className="mt-2 text-[15px] font-medium">@{current}</p>
-            <p className="text-[12px] text-wa-muted text-center px-4">Anyone who scans this or opens your link can message you.</p>
-            <p className="text-[11.5px] text-wa-muted text-center px-4 mt-1">This is your profile code. To log in on another device, use “Scan a login QR” below.</p>
-            <div className="mt-3 flex gap-2 w-full">
+            <p className="mt-3 text-[16px] font-semibold">@{current}</p>
+            <p className="hidden text-[12px] text-wa-muted text-center px-4">Anyone who scans this or opens your link can message you.</p>
+            <p className="hidden text-[11.5px] text-wa-muted text-center px-4 mt-1">This is your profile code. To log in on another device, use “Scan a login QR” below.</p>
+            <div className="mt-4 flex gap-2 w-full">
               <button onClick={copy} className="flex-1 h-11 rounded-full bg-wa-field text-[13.5px] font-medium flex items-center justify-center gap-2">
                 <Copy size={16} /> Copy link
               </button>
@@ -143,8 +143,8 @@ const UsernameSheet = ({ onClose }) => {
           </div>
         )}
 
-        <button onClick={() => setScanning(true)} className="mt-4 w-full h-12 rounded-full bg-wa-field text-[14px] font-medium flex items-center justify-center gap-2">
-          <ScanLine size={18} /> Scan a login QR (log in another device)
+        <button onClick={() => setScanning(true)} className="mt-3 w-full h-12 rounded-full bg-wa-field text-[14px] font-medium flex items-center justify-center gap-2">
+          <ScanLine size={18} /> Scan a login QR<span className="hidden"> (log in another device)</span>
         </button>
       </div>
       {scanning && <LinkDeviceSheet onClose={() => setScanning(false)} onDone={() => { setScanning(false); toast.success("Device linked"); }} />}
