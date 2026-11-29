@@ -258,6 +258,15 @@ const Active = () => {
   const elapsed = useElapsed(startedAt);
   const [minimized, setMinimized] = useState(false);
   useBackToClose(status !== "idle" && !minimized, () => setMinimized(true));
+  // Two people in the call (like WhatsApp): the other person fills the screen, my own picture is a small one in the
+  // corner (tap it to swap), and the buttons only appear when the screen is tapped, then fade after a few seconds.
+  const [swap, setSwap] = useState(false);
+  const [showUi, setShowUi] = useState(true);
+  useEffect(() => {
+    if (!showUi) return undefined;
+    const t = setTimeout(() => setShowUi(false), 4500);
+    return () => clearTimeout(t);
+  }, [showUi]);
   useEffect(() => {
     if (status === "idle") setMinimized(false);
   }, [status]);
@@ -300,6 +309,9 @@ const Active = () => {
 
   const gridCls =
     count <= 1 ? "grid-cols-1" : count === 2 ? "grid-cols-1 md:grid-cols-2" : count <= 4 ? "grid-cols-2" : count <= 6 ? "grid-cols-2 md:grid-cols-3" : "grid-cols-3 md:grid-cols-4";
+  const twoMode = count === 2 && !spot;
+  const uiOn = !twoMode || showUi || showPeople;
+  const bigTile = swap ? me : others[0];
   const renderTile = (t, small) => <Tile key={t.id} {...t} small={small} />;
   const canShare = canShareScreen() || isPhoneLike();
 
@@ -315,7 +327,7 @@ const Active = () => {
     {/* Kept mounted while minimized so everyone stays audible */}
     <div className={`wa-dark fixed inset-0 z-[200] bg-wa-bg flex flex-col ${minimized ? "opacity-0 pointer-events-none" : ""}`} aria-hidden={minimized}>
       {/* Top bar: name + lock + timer in the middle, switch-camera on the right */}
-      <div className="relative flex items-center justify-center px-14 pt-[calc(14px+env(safe-area-inset-top))] pb-2 shrink-0">
+      <div className={`flex items-center justify-center px-14 pt-[calc(14px+env(safe-area-inset-top))] pb-2 shrink-0 ${twoMode ? "absolute inset-x-0 top-0 z-20 bg-gradient-to-b from-black/60 to-transparent transition-opacity duration-300" : "relative"} ${uiOn ? "" : "opacity-0 pointer-events-none"}`}>
         <div className="text-center min-w-0">
           <p className="text-[14.5px] text-wa-text truncate">{groupName}</p>
           <p className="text-[10.5px] text-wa-muted flex items-center justify-center gap-1">
@@ -341,7 +353,23 @@ const Active = () => {
         ) : null}
       </div>
 
-      {spot ? (
+      {twoMode ? (
+        <div className="relative flex-1 min-h-0 bg-black" onClick={() => setShowUi((v) => !v)}>
+          {[me, others[0]].map((t) => {
+            const big = t.id === bigTile.id;
+            return (
+              <div
+                key={t.id}
+                onClick={big ? undefined : (e) => { e.stopPropagation(); setSwap((v) => !v); setShowUi(true); }}
+                className={`grid transition-all duration-300 ${big ? "absolute inset-0 z-0" : "absolute right-3 z-10 w-28 h-40 rounded-xl overflow-hidden border-2 border-white/30 shadow-lg active:scale-95"}`}
+                style={big ? undefined : { bottom: showUi ? "calc(env(safe-area-inset-bottom) + 360px)" : "calc(env(safe-area-inset-bottom) + 16px)" }}
+              >
+                {renderTile(t, !big)}
+              </div>
+            );
+          })}
+        </div>
+      ) : spot ? (
         <div className="flex-1 min-h-0 flex flex-col gap-2 px-2 pb-2">
           <div className="flex-1 min-h-0 grid">{renderTile({ ...spot, label: spot.self ? "Your screen" : `${spot.name}'s screen` })}</div>
           <div className="h-24 shrink-0 flex gap-2 overflow-x-auto">
@@ -358,8 +386,9 @@ const Active = () => {
         <div className={`flex-1 min-h-0 grid ${gridCls} auto-rows-fr gap-2 px-2 pb-2`}>{all.map((t) => renderTile(t))}</div>
       )}
 
-      <CallReactionBar onEmoji={sendReaction} onHand={toggleHand} handOn={handUp} />
       <CallReactionLayer />
+      <div className={twoMode ? `absolute inset-x-0 bottom-0 z-20 transition-opacity duration-300 ${uiOn ? "" : "opacity-0 pointer-events-none"}` : "contents"}>
+      <CallReactionBar onEmoji={sendReaction} onHand={toggleHand} handOn={handUp} />
 
       {/* Bottom panel: same dark rounded sheet with labelled round buttons as 1-to-1 calls */}
       <div className="shrink-0 bg-wa-panel rounded-t-3xl px-3 pt-4 pb-[calc(18px+env(safe-area-inset-bottom))]">
@@ -387,6 +416,8 @@ const Active = () => {
             <PhoneOff size={30} />
           </Ctl>
         </div>
+      </div>
+
       </div>
 
       {showPeople && <ParticipantsSheet groupId={groupId} onClose={() => setShowPeople(false)} />}
