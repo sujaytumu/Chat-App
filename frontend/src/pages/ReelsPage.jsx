@@ -584,6 +584,7 @@ const NewReel = ({ onClose, onPosted, onAdded }) => {
   const [duration, setDuration] = useState(0);
   const [caption, setCaption] = useState("");
   const [pct, setPct] = useState(0);
+  const [busy, setBusy] = useState(false);
   // While a video is going up the screen stays awake, so the phone never sleeps and drops the upload half-way.
   useEffect(() => {
     if (!busy || !navigator.wakeLock?.request) return undefined;
@@ -595,7 +596,6 @@ const NewReel = ({ onClose, onPosted, onAdded }) => {
     document.addEventListener("visibilitychange", again);
     return () => { gone = true; document.removeEventListener("visibilitychange", again); lock?.release().catch(() => {}); };
   }, [busy]);
-  const [busy, setBusy] = useState(false);
   const [filter, setFilter] = useState("none");
   const [range, setRange] = useState([0, 0]); // trim start / end in seconds (end 0 = untouched)
   const [song, setSong] = useState(null); // { data, name, size, mime }
