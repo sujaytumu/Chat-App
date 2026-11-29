@@ -539,6 +539,18 @@ export const useCallStore = create((set, get) => ({
           currentCallId = result.callId;
         }
       }
+      // The server handed the call to their open app: if their "ringing" reply is slow (a busy phone, a slow
+      // connection), the caller still sees "Ringing…" after a moment instead of "Calling…" for the whole call.
+      if (result?.delivered && result.callId) {
+        const sentId = result.callId;
+        setTimeout(() => {
+          const st = get();
+          if (st.callStatus === "calling" && !st.isRemoteRinging && currentCallId === sentId) {
+            startRingback();
+            set({ isRemoteRinging: true });
+          }
+        }, 2500);
+      }
       if (!result.delivered && result.reason === "timeout") {
         console.warn("callUser wasn't acknowledged — continuing to wait anyway");
       }
