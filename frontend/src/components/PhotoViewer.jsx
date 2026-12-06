@@ -20,6 +20,16 @@ const PhotoViewer = ({ images, index = 0, onClose, texts = [], caption = "" }) =
   const pointers = useRef(new Map()); // id -> { x, y }
   const g = useRef(null); // the gesture in progress
   const lastTap = useRef({ at: 0, x: 0, y: 0 });
+  // Only the photo: the buttons and captions fade away after a moment; one tap on the photo brings them back / hides them
+  const [chrome, setChrome] = useState(true);
+  const tapTimer = useRef(null);
+  useEffect(() => {
+    if (!chrome) return undefined;
+    const h = setTimeout(() => setChrome(false), 2800);
+    return () => clearTimeout(h);
+  }, [chrome, i]);
+  useEffect(() => { setChrome(true); }, [i]);
+  useEffect(() => () => clearTimeout(tapTimer.current), []);
   const tRef = useRef(t);
   tRef.current = t;
 
@@ -134,9 +144,14 @@ const PhotoViewer = ({ images, index = 0, onClose, texts = [], caption = "" }) =
       const lt = lastTap.current;
       if (now - lt.at < 300 && Math.hypot(e.clientX - lt.x, e.clientY - lt.y) < 40) {
         lastTap.current = { at: 0, x: 0, y: 0 };
+        clearTimeout(tapTimer.current);
         if (tRef.current.s > 1.05) reset();
         else zoomAt(e.clientX, e.clientY, 2.6);
-      } else lastTap.current = { at: now, x: e.clientX, y: e.clientY };
+      } else {
+        lastTap.current = { at: now, x: e.clientX, y: e.clientY };
+        clearTimeout(tapTimer.current);
+        tapTimer.current = setTimeout(() => setChrome((c) => !c), 280); // a single tap (not the first of a double-tap)
+      }
     }
   };
 
@@ -200,15 +215,15 @@ const PhotoViewer = ({ images, index = 0, onClose, texts = [], caption = "" }) =
         />
       </div>
 
-      <div className="absolute top-0 inset-x-0 flex items-center justify-between px-3 pt-[calc(10px+env(safe-area-inset-top))] pb-2 pointer-events-none">
-        <button onClick={onClose} aria-label="Close" className="pointer-events-auto size-11 rounded-full bg-black/50 flex items-center justify-center active:scale-90"><X size={24} /></button>
+      <div className="absolute top-0 inset-x-0 flex items-center justify-between px-3 pt-[calc(10px+env(safe-area-inset-top))] pb-2 pointer-events-none transition-opacity duration-300" style={{ opacity: chrome ? 1 : 0 }}>
+        <button onClick={onClose} aria-label="Close" style={{ pointerEvents: chrome ? "auto" : "none" }} className="size-11 rounded-full bg-black/50 flex items-center justify-center active:scale-90"><X size={24} /></button>
         {images.length > 1 && <span className="px-3 h-8 rounded-full bg-black/50 flex items-center text-[13.5px] tabular-nums">{i + 1} / {images.length}</span>}
         <span className="size-11" />
       </div>
       {images.length > 1 && i > 0 && <button onClick={() => go(-1)} aria-label="Previous photo" className="hidden sm:flex absolute left-3 top-1/2 -translate-y-1/2 size-11 rounded-full bg-black/50 items-center justify-center"><ChevronLeft size={26} /></button>}
       {images.length > 1 && i < images.length - 1 && <button onClick={() => go(1)} aria-label="Next photo" className="hidden sm:flex absolute right-3 top-1/2 -translate-y-1/2 size-11 rounded-full bg-black/50 items-center justify-center"><ChevronRight size={26} /></button>}
       {t.s <= 1.02 && (texts[i]?.text || caption) && (
-        <div className="absolute inset-x-0 bottom-[calc(44px+env(safe-area-inset-bottom))] px-5 pointer-events-none flex flex-col items-center gap-1.5">
+        <div className="absolute inset-x-0 bottom-[calc(44px+env(safe-area-inset-bottom))] px-5 pointer-events-none flex flex-col items-center gap-1.5 transition-opacity duration-300" style={{ opacity: chrome ? 1 : 0 }}>
           {texts[i]?.text && (
             <p className="max-w-[92%] rounded-2xl bg-black/55 px-3.5 py-1.5 text-center text-[15px] font-medium leading-snug break-words" style={{ color: texts[i].color || "#fff" }}>
               {texts[i].text}
@@ -218,7 +233,7 @@ const PhotoViewer = ({ images, index = 0, onClose, texts = [], caption = "" }) =
         </div>
       )}
       {t.s <= 1.02 && (
-        <p className="absolute bottom-[calc(18px+env(safe-area-inset-bottom))] inset-x-0 text-center text-[12.5px] text-white/55 pointer-events-none">Pinch or double-tap to zoom</p>
+        <p className="absolute bottom-[calc(18px+env(safe-area-inset-bottom))] inset-x-0 text-center text-[12.5px] text-white/55 pointer-events-none transition-opacity duration-300" style={{ opacity: chrome ? 1 : 0 }}>Pinch or double-tap to zoom</p>
       )}
     </div>
   );
