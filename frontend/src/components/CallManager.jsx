@@ -408,6 +408,15 @@ const CallManager = () => {
   // The call was picked up: stop every ring / ringing buzz, give ONE short buzz and a quick green
   // blink of the screen, then the call carries on cleanly.
   const [connectFlash, setConnectFlash] = useState(false);
+  // Video call (like WhatsApp): the other person fills the screen, my picture is small in the corner (tap it to
+  // swap), and the buttons only show after a tap on the screen, then fade away after a few seconds.
+  const [swapView, setSwapView] = useState(false);
+  const [showCtl, setShowCtl] = useState(true);
+  useEffect(() => {
+    if (!showCtl) return undefined;
+    const t = setTimeout(() => setShowCtl(false), 4500);
+    return () => clearTimeout(t);
+  }, [showCtl]);
   const wasInCall = useRef(false);
   useEffect(() => {
     if (callStatus === "in-call" && !wasInCall.current) {
@@ -495,6 +504,8 @@ const CallManager = () => {
   const isVideo = callType === "video";
   // While someone shares their screen the picture needs every pixel it can get: slim header, one row of buttons.
   const compact = isVideo && remoteScreenSharing;
+  const overlayVid = isVideo && callStatus === "in-call" && !!remoteStream && !remoteScreenSharing;
+  const ctlHidden = overlayVid && !showCtl;
   // With a profile photo the whole screen is their photo (like WhatsApp): no small circle photo,
   // and the name + "Ringing…"/timer live together at the top.
   const hasPhoto = !!remoteUser?.profilePic;
@@ -541,7 +552,7 @@ const CallManager = () => {
       )}
 
       {/* Top bar: minimize / name + encrypted / add participant */}
-      <div className={`shrink-0 flex items-center justify-between relative z-10 ${compact ? "px-3 pt-[calc(6px+env(safe-area-inset-top))] pb-1" : "px-4 pt-4 pb-2"}`}>
+      <div className={`shrink-0 flex items-center justify-between relative z-10 transition-opacity duration-300 ${ctlHidden ? "opacity-0 pointer-events-none" : ""} ${compact ? "px-3 pt-[calc(6px+env(safe-area-inset-top))] pb-1" : "px-4 pt-4 pb-2"}`}>
         <button
           onClick={() => setIsMinimized(true)}
           className="size-11 rounded-full flex items-center justify-center bg-black/30 text-white"
@@ -596,7 +607,7 @@ const CallManager = () => {
       </div>
 
       {isVideo ? (
-        <div className={`relative flex-1 min-h-0 overflow-hidden ${remoteStream ? "bg-black" : ""}`}>
+        <div onClick={overlayVid ? () => setShowCtl((v) => !v) : undefined} className={`${overlayVid ? "absolute inset-0 z-0" : "relative flex-1 min-h-0"} overflow-hidden ${remoteStream ? "bg-black" : ""}`}>
           <video
             id="call-remote-video"
             ref={remoteVideoRef}
@@ -604,9 +615,11 @@ const CallManager = () => {
             muted
             playsInline
             poster={TRANSPARENT_POSTER}
-            style={{ visibility: remoteStream ? "visible" : "hidden" }}
             // A shared screen must not be cropped like a camera feed is.
-            className={`absolute inset-0 w-full h-full ${remoteScreenSharing ? "object-contain bg-black" : "object-cover"}`}
+            onClick={overlayVid && swapView ? (e) => { e.stopPropagation(); setSwapView(false); setShowCtl(true); } : undefined}
+            className={swapView && overlayVid ? "absolute right-3 z-10 w-28 h-40 object-cover rounded-xl border-2 border-white/30 shadow-lg transition-all duration-300" : `absolute inset-0 w-full h-full ${remoteScreenSharing ? "object-contain bg-black" : "object-cover"}`}
+            style={swapView && overlayVid ? { visibility: remoteStream ? "visible" : "hidden", bottom: showCtl ? "calc(env(safe-area-inset-bottom) + 300px)" : "calc(env(safe-area-inset-bottom) + 16px)" } : { visibility: remoteStream ? "visible" : "hidden" }}
+            data-keep="1"
           />
           {remoteScreenSharing && (
             <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-10 bg-black/60 text-white text-xs px-3 py-1.5 rounded-full flex items-center gap-1.5">
@@ -628,9 +641,10 @@ const CallManager = () => {
             autoPlay
             playsInline
             poster={TRANSPARENT_POSTER}
-            style={{ visibility: localStream ? "visible" : "hidden" }}
+            onClick={overlayVid && !swapView ? (e) => { e.stopPropagation(); setSwapView(true); setShowCtl(true); } : undefined}
+            style={overlayVid && !swapView ? { visibility: localStream ? "visible" : "hidden", top: "auto", bottom: showCtl ? "calc(env(safe-area-inset-bottom) + 300px)" : "calc(env(safe-area-inset-bottom) + 16px)" } : { visibility: localStream ? "visible" : "hidden" }}
             muted
-            className="absolute top-4 right-4 w-24 h-32 sm:w-32 sm:h-44 object-cover rounded-lg border-2 border-white/20 shadow-lg"
+            className={swapView && overlayVid ? "absolute inset-0 w-full h-full object-cover" : overlayVid ? "absolute right-3 z-10 w-28 h-40 object-cover rounded-xl border-2 border-white/30 shadow-lg transition-all duration-300" : "absolute top-4 right-4 w-24 h-32 sm:w-32 sm:h-44 object-cover rounded-lg border-2 border-white/20 shadow-lg"}
           />
         </div>
       ) : hasPhoto ? (
@@ -663,13 +677,15 @@ const CallManager = () => {
           </button>
         </div>
       )}
+      <div className={`relative z-10 transition-opacity duration-300 ${overlayVid ? "mt-auto" : ""} ${ctlHidden ? "opacity-0 pointer-events-none" : ""}`}>
       {callStatus === "in-call" && !compact && <CallReactionBar onEmoji={sendReaction} />}
+      </div>
       <CallReactionLayer />
 
       {/* Bottom control panel — 2x3 grid matching WhatsApp:
           Speaker / Video / Mute
           More    / Share / End */}
-      <div className={`relative shrink-0 bg-black/50 rounded-t-3xl px-4 ${compact ? "pt-3 pb-[calc(12px+env(safe-area-inset-bottom))]" : "px-6 pt-6 pb-[calc(32px+env(safe-area-inset-bottom))]"}`}>
+      <div className={`relative z-10 transition-opacity duration-300 ${ctlHidden ? "opacity-0 pointer-events-none" : ""} shrink-0 bg-black/50 rounded-t-3xl px-4 ${compact ? "pt-3 pb-[calc(12px+env(safe-area-inset-bottom))]" : "px-6 pt-6 pb-[calc(32px+env(safe-area-inset-bottom))]"}`}>
         <div className={compact ? "grid grid-cols-6 gap-x-1 max-w-md mx-auto [&>div>button]:!size-12 [&>div>span]:hidden" : "grid grid-cols-3 gap-x-6 gap-y-5 max-w-xs mx-auto"}>
           <div className="flex flex-col items-center gap-1.5">
             <button onClick={toggleSpeakerOutput} className={callBtn(isSpeakerOn)}>
