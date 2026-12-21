@@ -1,24 +1,31 @@
-# Render's free plan puts the server to sleep after ~15 minutes without traffic. A sleeping server
-# can't ring anyone, so the first call after a quiet spell is slow or lost. Every run pings it once a
-# minute for ~5 minutes, and a new run starts every 5 minutes, so there is never a gap (even when
-# GitHub starts a run a little late). The repo is public, so these runs cost nothing.
+# Render's free plan puts the server to sleep after ~15 minutes without traffic. A sleeping server needs
+# up to a minute to wake: the app sits on "Connecting..." and the first call after a quiet spell is slow or lost.
+#
+# GitHub's own "every 5 minutes" timer is often late by 10-30 minutes, which left gaps. So one run now stays alive
+# for ~5.5 hours and pings every 4 minutes; the timer only has to START the next run (the "concurrency" rule keeps one
+# running and one waiting, so when a run ends the next begins at once). The repo is public, so these runs cost nothing.
 name: Keep server awake
 
 on:
   schedule:
-    - cron: "*/5 * * * *"
+    - cron: "*/10 * * * *"
   workflow_dispatch:
+
+concurrency:
+  group: keep-awake
+  cancel-in-progress: false
 
 jobs:
   ping:
     runs-on: ubuntu-latest
-    timeout-minutes: 7
+    timeout-minutes: 345
     steps:
-      - name: Ping the Talkies server every minute
+      - name: Ping the Talkies server every 4 minutes
         run: |
-          for i in 1 2 3 4 5; do
-            code=$(curl -s -o /dev/null -m 60 -w "%{http_code}" https://chat-app-jjcg.onrender.com/api/health || echo 000)
-            echo "ping $i -> $code"
-            [ "$i" -lt 5 ] && sleep 55
+          end=$((SECONDS + 330*60))
+          while [ "$SECONDS" -lt "$end" ]; do
+            code=$(curl -s -o /dev/null -m 90 -w "%{http_code}" https://chat-app-jjcg.onrender.com/api/health || echo 000)
+            echo "$(date -u +%H:%M:%S) -> $code"
+            sleep 240
           done
           exit 0
