@@ -3,13 +3,17 @@
 #
 # GitHub's own "every 5 minutes" timer is often late by 10-30 minutes, which left gaps. So one run now stays alive
 # for ~5.5 hours and pings every 4 minutes; the timer only has to START the next run (the "concurrency" rule keeps one
-# running and one waiting, so when a run ends the next begins at once). The repo is public, so these runs cost nothing.
+# running and one waiting, so when a run ends the next begins at once). Each run also starts its own successor just before it
+# ends, so it does not depend on GitHub's timer at all (which was only firing every 3-6 hours). The repo is public: free.
 name: Keep server awake
 
 on:
   schedule:
     - cron: "*/10 * * * *"
   workflow_dispatch:
+
+permissions:
+  actions: write
 
 concurrency:
   group: keep-awake
@@ -22,10 +26,14 @@ jobs:
     steps:
       - name: Ping the Talkies server every 4 minutes
         run: |
-          end=$((SECONDS + 330*60))
+          end=$((SECONDS + 325*60))
           while [ "$SECONDS" -lt "$end" ]; do
             code=$(curl -s -o /dev/null -m 90 -w "%{http_code}" https://chat-app-jjcg.onrender.com/api/health || echo 000)
             echo "$(date -u +%H:%M:%S) -> $code"
             sleep 240
           done
           exit 0
+      - name: Start the next run (it waits its turn and begins the moment this one ends)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run keep-awake.yml --repo "$GITHUB_REPOSITORY" --ref "$GITHUB_REF_NAME" || true
