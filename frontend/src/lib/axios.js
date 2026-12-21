@@ -1,4 +1,5 @@
 import axios from "axios";
+import toast from "react-hot-toast";
 
 export const axiosInstance = axios.create({
   baseURL: import.meta.env.MODE === "development" ? "http://localhost:5001/api" : "/api",
@@ -48,3 +49,37 @@ axiosInstance.interceptors.response.use(
     return axiosInstance(cfg);
   }
 );
+
+// When the server itself is not answering (asleep, suspended, restarting), every screen used to pop its own red
+// error ("Failed to load users", "Failed to load groups", ...). Now ONE calm notice replaces them, and it goes away
+// as soon as the server answers again.
+let serverDownAt = 0;
+const DOWN_MS = 30000;
+const looksDown = (error) => {
+  if (axios.isCancel(error) || error?.config?.signal?.aborted) return false;
+  const s = error?.response?.status;
+  if (RETRY_STATUS.has(s)) return true;
+  if (error?.response?.headers?.["x-render-routing"] === "suspend-by-user") return true;
+  return !error?.response && ["ECONNABORTED", "ERR_NETWORK", "ETIMEDOUT"].includes(error?.code) && (typeof navigator === "undefined" || navigator.onLine !== false);
+};
+axiosInstance.interceptors.response.use(
+  (r) => {
+    if (serverDownAt) {
+      serverDownAt = 0;
+      toast.dismiss("server-down");
+    }
+    return r;
+  },
+  (error) => {
+    if (looksDown(error)) {
+      serverDownAt = Date.now();
+      toast.error("The server isn't answering right now. Please try again in a moment.", { id: "server-down", duration: 8000 });
+    }
+    throw error;
+  }
+);
+const toastError = toast.error.bind(toast);
+toast.error = (msg, opts) => {
+  if (serverDownAt && Date.now() - serverDownAt < DOWN_MS && typeof msg === "string" && !opts?.id) return "server-down";
+  return toastError(msg, opts);
+};
