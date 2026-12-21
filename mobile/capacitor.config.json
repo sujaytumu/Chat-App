@@ -10,7 +10,9 @@
     "allowNavigation": [
       "*.razorpay.com",
       "razorpay.com",
-      "*.onrender.com"
+      "*.onrender.com",
+      "*.cloudflare.com",
+      "cloudflare.com"
     ]
   },
   "android": {

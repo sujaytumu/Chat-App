@@ -28,8 +28,8 @@ jobs:
         run: |
           end=$((SECONDS + 325*60))
           while [ "$SECONDS" -lt "$end" ]; do
-            code=$(curl -s -o /dev/null -m 90 -w "%{http_code}" https://chat-app-jjcg.onrender.com/api/health || echo 000)
-            echo "$(date -u +%H:%M:%S) -> $code"
+            code=$(curl -s -o /dev/null -D /tmp/h -m 90 -w "%{http_code}" https://chat-app-jjcg.onrender.com/api/health || echo 000)
+            echo "$(date -u +%H:%M:%S) -> $code $(grep -i '^cf-mitigated' /tmp/h | tr -d '\r')"
             sleep 240
           done
           exit 0
