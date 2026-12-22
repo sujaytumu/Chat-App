@@ -1,0 +1,21 @@
+# Start by hand from the Actions tab: asks the server once and shows its state in the step names of the run
+# (STATE: up / suspended / other, plus the HTTP codes), so you can see at a glance whether Talkies is back.
+name: Check server
+
+on:
+  workflow_dispatch:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - id: ping
+        run: |
+          code=$(curl -s -o /tmp/b -m 120 -w "%{http_code}" https://chat-app-jjcg.onrender.com/api/health || echo 000)
+          root=$(curl -s -o /dev/null -m 60 -w "%{http_code}" https://chat-app-jjcg.onrender.com/ || echo 000)
+          if grep -qi "has been suspended" /tmp/b 2>/dev/null; then state=suspended; elif [ "$code" = "200" ]; then state=up; else state=other; fi
+          echo "code=$code" >> "$GITHUB_OUTPUT"; echo "root=$root" >> "$GITHUB_OUTPUT"; echo "state=$state" >> "$GITHUB_OUTPUT"
+          echo "health=$code root=$root state=$state"
+      - name: "RESULT state=${{ steps.ping.outputs.state }} health=${{ steps.ping.outputs.code }} root=${{ steps.ping.outputs.root }}"
+        run: echo done

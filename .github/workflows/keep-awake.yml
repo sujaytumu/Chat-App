@@ -7,9 +7,10 @@
 # ends, so it does not depend on GitHub's timer at all (which was only firing every 3-6 hours). The repo is public: free.
 name: Keep server awake
 
+# OFF by default (no timer): an always-on ping uses almost all of Render's 750 free hours a month, and the free hours
+# ran out. With a paid (always-on) Render instance this job is not needed at all. To use it again on a free plan,
+# put the "schedule" lines back (cron: "*/10 * * * *") or start it by hand from the Actions tab.
 on:
-  schedule:
-    - cron: "*/10 * * * *"
   workflow_dispatch:
 
 permissions:
