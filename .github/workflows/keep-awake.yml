@@ -25,15 +25,23 @@ jobs:
     timeout-minutes: 345
     steps:
       - name: Ping the Talkies server every 4 minutes
+        env:
+          KEEP_AWAKE: ${{ vars.KEEP_AWAKE }}
         run: |
+          # Off switch: set the repository variable KEEP_AWAKE to "off" (Settings > Secrets and variables > Actions > Variables).
+          if [ "$KEEP_AWAKE" = "off" ]; then echo "KEEP_AWAKE is off - nothing to do"; echo stop > /tmp/stop; exit 0; fi
           end=$((SECONDS + 325*60))
           while [ "$SECONDS" -lt "$end" ]; do
-            code=$(curl -s -o /dev/null -D /tmp/h -m 90 -w "%{http_code}" https://chat-app-jjcg.onrender.com/api/health || echo 000)
+            code=$(curl -s -o /tmp/b -D /tmp/h -m 90 -w "%{http_code}" https://chat-app-jjcg.onrender.com/api/health || echo 000)
             echo "$(date -u +%H:%M:%S) -> $code $(grep -i '^cf-mitigated' /tmp/h | tr -d '\r')"
+            # Render itself switched the service off (free hours used up, billing, ...): pinging cannot help, so stop here
+            if grep -qi "has been suspended" /tmp/b 2>/dev/null; then echo "Render says: this service has been suspended. Resume it in the Render dashboard."; echo stop > /tmp/stop; break; fi
             sleep 240
           done
           exit 0
       - name: Start the next run (it waits its turn and begins the moment this one ends)
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh workflow run keep-awake.yml --repo "$GITHUB_REPOSITORY" --ref "$GITHUB_REF_NAME" || true
+        run: |
+          [ -f /tmp/stop ] && { echo "stopped on purpose - not starting another"; exit 0; }
+          gh workflow run keep-awake.yml --repo "$GITHUB_REPOSITORY" --ref "$GITHUB_REF_NAME" || true

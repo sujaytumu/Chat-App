@@ -36,6 +36,10 @@ public class MainActivity extends BridgeActivity {
 
     private final Handler retryHandler = new Handler(Looper.getMainLooper());
     private boolean retryPending = false;
+    // First paint of the real page: until it happens the WebView shows only its plain background (a blank screen),
+    // which is what a sleeping server (up to a minute to wake) used to look like.
+    private boolean pageVisible = false;
+    private boolean connectingShown = false;
 
     /**
      * The app loads the live website. If that can't be reached (server waking up,
@@ -47,10 +51,11 @@ public class MainActivity extends BridgeActivity {
      * few seconds (no flicker from reloading) and opens the app as soon as the site answers.
      */
     private static final String CONNECTING_HTML =
-            "<!doctype html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><style>html,body{margin:0;height:100%}body{display:flex;flex-direction:column;align-items:center;justify-content:center;background:#FFFFFF;color:#54656F;font-family:sans-serif}.l{width:84px;height:84px;border-radius:50%;background:#25D366;display:flex;align-items:center;justify-content:center}.t{margin-top:20px;font-size:26px;font-weight:600;color:#111B21;letter-spacing:.3px}.s{margin-top:30px;width:26px;height:26px;border:3px solid #D1D7DB;border-top-color:#25D366;border-radius:50%;animation:r .9s linear infinite}.m{margin-top:14px;font-size:14px}@keyframes r{to{transform:rotate(360deg)}}@media (prefers-color-scheme:dark){body{background:#0B141A;color:#8696A0}.t{color:#E9EDEF}.s{border-color:#2A3942;border-top-color:#25D366}}</style></head><body><div class='l'><svg width='44' height='44' viewBox='0 0 24 24' fill='#FFFFFF'><path d='M12 3C6.5 3 2 6.9 2 11.7c0 2.6 1.3 4.9 3.4 6.5L4.5 21l3.7-1.8c1.2.4 2.4.5 3.8.5 5.5 0 10-3.9 10-8.7S17.5 3 12 3z'/></svg></div><div class='t'>Talkies</div><div class='s'></div><div class='m'>Connecting&hellip;</div><script>(function(){var busy=false,t0=Date.now(),m=document.querySelector('.m');function nxt(){var s=(Date.now()-t0)/1000;setTimeout(go,s<20?3000:(s<60?5000:8000));}function go(){var s=Math.round((Date.now()-t0)/1000);if(m&&s>6)m.textContent='Waking the server\u2026 '+s+'s';if(busy)return;busy=true;var c=new AbortController(),to=setTimeout(function(){c.abort();},9000);fetch('/api/health',{cache:'no-store',signal:c.signal}).then(function(r){clearTimeout(to);busy=false;if(r&&(r.ok||r.status===403||r.status===429||(r.headers&&r.headers.get('cf-mitigated'))))location.replace('/');else nxt();}).catch(function(){clearTimeout(to);busy=false;nxt();});}go();})();</script></body></html>";
+            "<!doctype html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><style>html,body{margin:0;height:100%}body{display:flex;flex-direction:column;align-items:center;justify-content:center;background:#FFFFFF;color:#54656F;font-family:sans-serif}.l{width:84px;height:84px;border-radius:50%;background:#25D366;display:flex;align-items:center;justify-content:center}.t{margin-top:20px;font-size:26px;font-weight:600;color:#111B21;letter-spacing:.3px}.s{margin-top:30px;width:26px;height:26px;border:3px solid #D1D7DB;border-top-color:#25D366;border-radius:50%;animation:r .9s linear infinite}.m{margin-top:14px;font-size:14px}@keyframes r{to{transform:rotate(360deg)}}@media (prefers-color-scheme:dark){body{background:#0B141A;color:#8696A0}.t{color:#E9EDEF}.s{border-color:#2A3942;border-top-color:#25D366}}</style></head><body><div class='l'><svg width='44' height='44' viewBox='0 0 24 24' fill='#FFFFFF'><path d='M12 3C6.5 3 2 6.9 2 11.7c0 2.6 1.3 4.9 3.4 6.5L4.5 21l3.7-1.8c1.2.4 2.4.5 3.8.5 5.5 0 10-3.9 10-8.7S17.5 3 12 3z'/></svg></div><div class='t'>Talkies</div><div class='s'></div><div class='m'>Connecting&hellip;</div><script>(function(){var busy=false,t0=Date.now(),m=document.querySelector('.m');function nxt(){var s=(Date.now()-t0)/1000;setTimeout(go,s<20?3000:(s<60?5000:8000));}function go(){var s=Math.round((Date.now()-t0)/1000);if(m&&s>6)m.textContent='Waking the server\u2026 '+s+'s';if(busy)return;busy=true;var c=new AbortController(),to=setTimeout(function(){c.abort();},9000);fetch('/api/health',{cache:'no-store',signal:c.signal}).then(function(r){clearTimeout(to);busy=false;if(r&&(r.ok||r.status===403||r.status===429||(r.headers&&r.headers.get('cf-mitigated'))))location.replace('/');else{r.text().then(function(b){if(m&&/suspended/i.test(b))m.textContent='This server is suspended on Render \u2014 resume it in the Render dashboard';}).catch(function(){});nxt();}}).catch(function(){clearTimeout(to);busy=false;nxt();});}go();})();</script></body></html>";
 
     private void showConnectingAndRetry(final WebView view, final String url) {
         if (view == null || url == null) return;
+        connectingShown = true;
         view.loadDataWithBaseURL(url, CONNECTING_HTML, "text/html", "utf-8", url);
         if (retryPending) return;
         retryPending = true;
@@ -61,7 +66,7 @@ public class MainActivity extends BridgeActivity {
                 retryPending = false;
                 if (!isFinishing() && !isDestroyed()) view.loadUrl(url);
             }
-        }, 20000);
+        }, 90000);
     }
 
     /** No big grey play-circle while a video is still buffering: use a clear 1x1 poster instead. */
@@ -78,6 +83,18 @@ public class MainActivity extends BridgeActivity {
     private void installLoadFailureHandler() {
         if (getBridge() == null || getBridge().getWebView() == null) return;
         getBridge().setWebViewClient(new BridgeWebViewClient(getBridge()) {
+            @Override
+            public void onPageCommitVisible(WebView view, String url) {
+                super.onPageCommitVisible(view, url);
+                if (!connectingShown) pageVisible = true;
+            }
+
+            @Override
+            public void onPageFinished(WebView view, String url) {
+                super.onPageFinished(view, url);
+                if (!connectingShown) pageVisible = true;
+            }
+
             @Override
             public void onPageStarted(WebView view, String url, Bitmap favicon) {
                 super.onPageStarted(view, url, favicon);
@@ -239,6 +256,19 @@ public class MainActivity extends BridgeActivity {
             web.setHorizontalScrollBarEnabled(false);
         }
         installLoadFailureHandler();
+        // Nothing on screen after 4 seconds (server waking up, slow network): show the Connecting page with its
+        // timer now instead of a blank screen. It opens the app by itself the moment the server answers.
+        retryHandler.postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                if (pageVisible || connectingShown || isFinishing() || isDestroyed()) return;
+                if (getBridge() == null || getBridge().getWebView() == null) return;
+                String u = null;
+                try { u = getBridge().getServerUrl(); } catch (Throwable ignored) {}
+                if (u == null || u.length() == 0) u = "https://chat-app-jjcg.onrender.com";
+                showConnectingAndRetry(getBridge().getWebView(), u);
+            }
+        }, 4000);
         installClearVideoPoster();
         AppChromePlugin.applySaved(this);
 
