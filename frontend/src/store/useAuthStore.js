@@ -301,6 +301,18 @@ export const useAuthStore = create((set, get) => ({
       set({ onlineUsers: userIds });
     });
 
+    // The owner changed someone's photo / name / about: show it at once (chat list, open chat, and my own profile if it is me)
+    socket.on("profileChanged", (p) => {
+      if (!p?.userId) return;
+      const patch = { fullName: p.fullName, about: p.about, profilePic: p.profilePic };
+      const authUser = get().authUser;
+      if (authUser && String(authUser._id) === String(p.userId)) set({ authUser: { ...authUser, ...patch } });
+      useChatStore.setState((s) => ({
+        users: (s.users || []).map((u) => (String(u._id) === String(p.userId) ? { ...u, ...patch } : u)),
+        selectedUser: s.selectedUser && String(s.selectedUser._id) === String(p.userId) ? { ...s.selectedUser, ...patch } : s.selectedUser,
+      }));
+    });
+
     // Fires on the very first connect AND every automatic reconnect after a
     // dropped connection. Any messages sent while disconnected never arrived
     // via socket, so silently resync the sidebar and the open conversation —

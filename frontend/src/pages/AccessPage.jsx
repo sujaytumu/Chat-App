@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { ArrowLeft, Search, Check, ShieldCheck, KeyRound, Copy, Loader2 } from "lucide-react";
+import { ArrowLeft, Search, Check, ShieldCheck, KeyRound, Copy, Loader2, Camera, UserRound } from "lucide-react";
 import toast from "react-hot-toast";
 import { axiosInstance } from "../lib/axios";
 import Avatar from "../components/Avatar";
@@ -28,6 +28,8 @@ const KINDS = [
 
 const AccessPage = () => {
   const [del, setDel] = useState(null); // { user, text, busy }
+  const [prof, setProf] = useState(null); // { name, about, busy } while the owner edits the chosen person's profile
+  const picInput = useRef(null);
   const [pw, setPw] = useState(null); // { user, step: "ask" | "busy" | "done", temp }
   const nav = useNavigate();
   const [params] = useSearchParams();
@@ -42,6 +44,40 @@ const AccessPage = () => {
   const [ownerIdSrv, setOwnerIdSrv] = useState(null); // the server says who the owner is
   const [staged, setStaged] = useState(new Map()); // choices made for a person who is still waiting: saved only when I approve
   const [saving, setSaving] = useState(false);
+
+  // Owner: change / remove a person's photo, or edit their name and about (the server pushes it to open apps too)
+  const saveProfile = async (body, okText) => {
+    if (!who) return false;
+    setProf((x) => ({ ...(x || {}), busy: true }));
+    try {
+      const { data } = await axiosInstance.put(`/admin/users/${who._id}/profile`, body);
+      setUsers((l) => l.map((u) => (u._id === who._id ? { ...u, ...data } : u)));
+      setWho((w) => (w ? { ...w, ...data } : w));
+      toast.success(okText);
+      return true;
+    } catch (e) {
+      toast.error(e.response?.data?.error || "Couldn't update the profile");
+      return false;
+    } finally {
+      setProf((x) => (x ? { ...x, busy: false } : x));
+    }
+  };
+  const changePhoto = async (file) => {
+    if (!file.type.startsWith("image/")) return toast.error("Pick a photo");
+    try {
+      const url = URL.createObjectURL(file);
+      const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error("bad")); i.src = url; });
+      const k = Math.min(1, 800 / Math.max(img.naturalWidth, img.naturalHeight));
+      const c = document.createElement("canvas");
+      c.width = Math.round(img.naturalWidth * k);
+      c.height = Math.round(img.naturalHeight * k);
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      await saveProfile({ profilePic: c.toDataURL("image/jpeg", 0.88) }, "Photo updated");
+    } catch {
+      toast.error("Couldn't read that photo");
+    }
+  };
   const isOwnerUser = (u) => (ownerIdSrv ? u?._id === ownerIdSrv : String(u?.email || "").trim().toLowerCase() === OWNER_EMAIL_FALLBACK);
 
   const socket = useAuthStore((s) => s.socket);
@@ -273,7 +309,28 @@ const AccessPage = () => {
           ))}
         {who && !isOwnerUser(who) && (
           <div className="mx-4 mb-2 rounded-2xl bg-wa-surface p-3.5">
-            <p className="text-[12.5px] font-medium text-[#21C063] mb-1.5 flex items-center gap-1.5"><KeyRound size={15} /> Account help</p>
+            <p className="text-[12.5px] font-medium text-[#21C063] mb-2 flex items-center gap-1.5"><UserRound size={15} /> Profile</p>
+            <div className="flex items-center gap-3">
+              <Avatar src={who.profilePic} name={who.fullName} size="size-16" textSize="text-2xl" />
+              <div className="flex flex-wrap gap-2">
+                <button onClick={() => picInput.current?.click()} disabled={prof?.busy} className="h-10 px-4 rounded-full bg-white/10 text-[13.5px] font-medium flex items-center gap-1.5 active:scale-[.98] disabled:opacity-60"><Camera size={15} /> {who.profilePic ? "Change photo" : "Add photo"}</button>
+                {who.profilePic && <button onClick={() => saveProfile({ removeProfilePic: true }, "Photo removed")} disabled={prof?.busy} className="h-10 px-4 rounded-full bg-[#F15C6D]/15 text-[#F15C6D] text-[13.5px] font-medium active:scale-[.98] disabled:opacity-60">Remove photo</button>}
+              </div>
+              <input ref={picInput} type="file" accept="image/*" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) changePhoto(f); }} />
+            </div>
+            {prof ? (
+              <div className="mt-3 space-y-2">
+                <input value={prof.name} maxLength={50} onChange={(e) => setProf((x) => ({ ...x, name: e.target.value }))} placeholder="Name" className="w-full h-11 rounded-xl bg-wa-field px-3 text-[15px] outline-none" />
+                <input value={prof.about} maxLength={139} onChange={(e) => setProf((x) => ({ ...x, about: e.target.value }))} placeholder="About" className="w-full h-11 rounded-xl bg-wa-field px-3 text-[15px] outline-none" />
+                <div className="flex gap-2">
+                  <button onClick={() => setProf(null)} disabled={prof.busy} className="flex-1 h-10 rounded-full bg-wa-field text-[14px]">Cancel</button>
+                  <button onClick={() => saveProfile({ fullName: prof.name, about: prof.about }, "Saved").then((ok) => ok && setProf(null))} disabled={prof.busy || !prof.name.trim()} className="flex-1 h-10 rounded-full bg-[#21C063] text-black text-[14px] font-semibold disabled:opacity-50">{prof.busy ? "Saving…" : "Save"}</button>
+                </div>
+              </div>
+            ) : (
+              <button onClick={() => setProf({ name: who.fullName || "", about: who.about || "", busy: false })} className="mt-3 h-10 px-4 rounded-full bg-white/10 text-[13.5px] font-medium active:scale-[.98]">Edit name &amp; about…</button>
+            )}
+            <p className="mt-4 text-[12.5px] font-medium text-[#21C063] mb-1.5 flex items-center gap-1.5"><KeyRound size={15} /> Account help</p>
             <p className="text-[13px] text-wa-muted break-all">Email: <span className="text-wa-text">{who.email}</span></p>
             <button onClick={() => setPw({ user: who, step: "ask" })} className="mt-2.5 h-10 px-4 rounded-full bg-white/10 text-[13.5px] font-medium active:scale-[.98]">Reset password…</button>
             <p className="mt-1.5 text-[11.5px] text-wa-muted leading-snug">Forgot their password and cannot get the email code? Make a temporary one and give it to them.</p>

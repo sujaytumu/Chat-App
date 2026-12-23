@@ -7,6 +7,7 @@ import { io, getReceiverSocketId } from "../lib/socket.js";
 import crypto from "crypto";
 import bcrypt from "bcryptjs";
 import { endOtherSessions, wipeAccount } from "./auth.controller.js";
+import cloudinary from "../lib/cloudinary.js";
 
 // Owner only: see everyone, and choose who can see whom.
 export const requireOwner = (req, res, next) => (isOwner(req.user) ? next() : res.status(403).json({ error: "Owner only" }));
@@ -161,5 +162,46 @@ export const deleteUserByOwner = async (req, res) => {
   } catch (e) {
     console.log("deleteUserByOwner:", e.message);
     res.status(500).json({ error: "Couldn't delete the account" });
+  }
+};
+
+// Owner only: change or remove anyone's profile photo, and edit their name / about line.
+// body: { profilePic: "data:image/..." } to set a new photo, { removeProfilePic: true } to clear it, { fullName }, { about }.
+export const editUserProfileByOwner = async (req, res) => {
+  try {
+    if (!mongoose.isValidObjectId(req.params.id)) return res.status(404).json({ error: "Person not found" });
+    const user = await User.findById(req.params.id).select("_id profilePic deleted");
+    if (!user || user.deleted) return res.status(404).json({ error: "Person not found" });
+    const { profilePic, removeProfilePic, fullName, about } = req.body || {};
+    const update = {};
+    if (fullName !== undefined) {
+      if (typeof fullName !== "string" || !fullName.trim() || fullName.trim().length > 50) return res.status(400).json({ error: "Name must be 1-50 characters" });
+      update.fullName = fullName.trim();
+    }
+    if (about !== undefined) {
+      if (typeof about !== "string" || about.trim().length > 139) return res.status(400).json({ error: "About must be at most 139 characters" });
+      update.about = about.trim();
+    }
+    const oldPic = user.profilePic || "";
+    if (removeProfilePic) {
+      update.profilePic = "";
+    } else if (profilePic !== undefined) {
+      if (typeof profilePic !== "string" || !profilePic.startsWith("data:image/")) return res.status(400).json({ error: "Pick a photo" });
+      if (profilePic.length > 14 * 1024 * 1024) return res.status(400).json({ error: "That photo is too large" });
+      const up = await cloudinary.uploader.upload(profilePic);
+      update.profilePic = up.secure_url;
+    }
+    if (!Object.keys(update).length) return res.status(400).json({ error: "Nothing to update" });
+    const updated = await User.findByIdAndUpdate(user._id, update, { new: true }).select("_id fullName about profilePic");
+    // the old photo file is no longer used: remove it from Cloudinary
+    if (update.profilePic !== undefined && oldPic && oldPic !== update.profilePic) {
+      const m = /\/upload\/(?:v\d+\/)?([^.]+)\.[a-z0-9]+$/i.exec(oldPic);
+      if (m) cloudinary.uploader.destroy(m[1]).catch(() => {});
+    }
+    io.emit("profileChanged", { userId: String(updated._id), fullName: updated.fullName, about: updated.about || "", profilePic: updated.profilePic || "" }); // open apps update the picture at once
+    res.json({ _id: updated._id, fullName: updated.fullName, about: updated.about || "", profilePic: updated.profilePic || "" });
+  } catch (e) {
+    console.log("editUserProfileByOwner:", e.message);
+    res.status(500).json({ error: "Couldn't update the profile" });
   }
 };

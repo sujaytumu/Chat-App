@@ -11,7 +11,7 @@ import { sanitizeExpense, scopeExpense } from "../lib/expense.js";
 import { newGame } from "../lib/game.js";
 import { sanitizeEvent } from "../lib/event.js";
 import { sanitizeLiveLocation } from "../lib/liveLocation.js";
-import { visibleUserIds } from "../lib/visibility.js";
+import { visibleUserIds, isOwner } from "../lib/visibility.js";
 import { buildContact } from "../lib/contactCard.js";
 import { markGroupSeen } from "../lib/groupReceipts.js";
 
@@ -321,7 +321,7 @@ export const addMembers = async (req, res) => {
 
     const group = await Group.findById(groupId);
     if (!group) return res.status(404).json({ error: "Group not found" });
-    if (!group.admins.some((a) => a.equals(myId)) && !(group.permissions?.addMembers === "all" && group.members.some((m) => m.equals(myId)))) {
+    if (!(isOwner(req.user) || group.admins.some((a) => a.equals(myId))) && !(group.permissions?.addMembers === "all" && group.members.some((m) => m.equals(myId)))) {
       return res.status(403).json({ error: "Only admins can add members" });
     }
 
@@ -356,7 +356,7 @@ export const removeMember = async (req, res) => {
 
     const group = await Group.findById(groupId);
     if (!group) return res.status(404).json({ error: "Group not found" });
-    if (!group.admins.some((a) => a.equals(myId))) {
+    if (!(isOwner(req.user) || group.admins.some((a) => a.equals(myId)))) {
       return res.status(403).json({ error: "Only admins can remove members" });
     }
 
@@ -388,7 +388,7 @@ export const setGroupAdmin = async (req, res) => {
     const makeAdmin = !!req.body?.admin;
     const group = await Group.findById(groupId);
     if (!group) return res.status(404).json({ error: "Group not found" });
-    if (!group.admins.some((a) => a.equals(myId))) {
+    if (!(isOwner(req.user) || group.admins.some((a) => a.equals(myId)))) {
       return res.status(403).json({ error: "Only admins can change who is an admin" });
     }
     if (!group.members.some((m) => m.equals(memberId))) {
@@ -453,7 +453,7 @@ export const updateGroupPermissions = async (req, res) => {
     const myId = req.user._id;
     const group = await Group.findById(groupId);
     if (!group) return res.status(404).json({ error: "Group not found" });
-    if (!group.admins.some((a) => a.equals(myId))) {
+    if (!(isOwner(req.user) || group.admins.some((a) => a.equals(myId)))) {
       return res.status(403).json({ error: "Only admins can change group permissions" });
     }
     for (const key of ["editInfo", "addMembers", "sendMessages"]) {
@@ -503,7 +503,7 @@ export const setDisappearing = async (req, res) => {
     if (!DISAPPEAR_OPTIONS.includes(seconds)) return res.status(400).json({ error: "Invalid duration" });
     const group = await Group.findById(groupId);
     if (!group) return res.status(404).json({ error: "Group not found" });
-    if (!group.admins.some((a) => a.equals(req.user._id))) {
+    if (!(isOwner(req.user) || group.admins.some((a) => a.equals(req.user._id)))) {
       return res.status(403).json({ error: "Only admins can change disappearing messages" });
     }
     group.disappearAfter = seconds;
@@ -525,7 +525,7 @@ export const updateGroupInfo = async (req, res) => {
 
     const group = await Group.findById(groupId);
     if (!group) return res.status(404).json({ error: "Group not found" });
-    if (!group.admins.some((a) => a.equals(myId)) && !(group.permissions?.editInfo === "all" && group.members.some((m) => m.equals(myId)))) {
+    if (!(isOwner(req.user) || group.admins.some((a) => a.equals(myId))) && !(group.permissions?.editInfo === "all" && group.members.some((m) => m.equals(myId)))) {
       return res.status(403).json({ error: "Only admins can update group info" });
     }
 

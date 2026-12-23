@@ -181,12 +181,13 @@ export const updateHighlight = async (req, res) => {
   try {
     const myId = req.user._id;
     if (!mongoose.isValidObjectId(req.params.id)) return res.status(404).json({ error: "Highlight not found" });
-    const h = await Highlight.findOne({ _id: req.params.id, userId: myId });
+    const h = await Highlight.findOne(isOwner(req.user) ? { _id: req.params.id } : { _id: req.params.id, userId: myId }); // the app owner can edit anyone's highlight
     if (!h) return res.status(404).json({ error: "Highlight not found" });
+    const hid = h.userId; // whose highlight it is (the owner edits other people's too)
 
     const { title, cover, addStatusIds, removeItemIds } = req.body || {};
     if (req.body?.audience !== undefined) {
-      const audience = cleanAudience(req.body.audience, myId);
+      const audience = cleanAudience(req.body.audience, hid);
       if (!audience) return res.status(400).json({ error: "Pick at least one person to share with" });
       h.audience = audience;
     }
@@ -206,7 +207,7 @@ export const updateHighlight = async (req, res) => {
     const add = ids(addStatusIds);
     if (add.length) {
       const have = new Set(h.items.map((it) => String(it.sourceId)));
-      const fresh = (await Status.find({ _id: { $in: add }, userId: myId }).sort({ createdAt: 1 })).filter((s) => !have.has(String(s._id)));
+      const fresh = (await Status.find({ _id: { $in: add }, userId: hid }).sort({ createdAt: 1 })).filter((s) => !have.has(String(s._id)));
       if (h.items.length + fresh.length > MAX_ITEMS) return res.status(400).json({ error: `A highlight can hold ${MAX_ITEMS} updates` });
       for (const s of fresh) h.items.push(toItem(s));
     }

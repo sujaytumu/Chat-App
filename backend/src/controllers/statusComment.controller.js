@@ -1,3 +1,4 @@
+import { isOwner } from "../lib/visibility.js";
 import mongoose from "mongoose";
 import Status from "../models/status.model.js";
 import Highlight from "../models/highlight.model.js";
@@ -140,7 +141,7 @@ export const deleteComment = async (req, res) => {
     const c = await StatusComment.findById(commentId).select("userId ownerId");
     if (!c) return res.status(404).json({ error: "Not found" });
     const me = String(req.user._id);
-    if (String(c.userId) !== me && String(c.ownerId) !== me) return res.status(403).json({ error: "You can't delete this comment" });
+    if (String(c.userId) !== me && String(c.ownerId) !== me && !isOwner(req.user)) return res.status(403).json({ error: "You can't delete this comment" });
     await StatusComment.deleteMany({ $or: [{ _id: commentId }, { parentId: commentId }] }); // its replies go with it
     res.status(200).json({ message: "Deleted" });
   } catch (error) {
