@@ -13,9 +13,10 @@ jobs:
       - id: ping
         run: |
           code=$(curl -s -o /tmp/b -m 120 -w "%{http_code}" https://chat-app-jjcg.onrender.com/api/health || echo 000)
-          root=$(curl -s -o /dev/null -m 60 -w "%{http_code}" https://chat-app-jjcg.onrender.com/ || echo 000)
+          root=$(curl -s -o /tmp/r -m 60 -w "%{http_code}" https://chat-app-jjcg.onrender.com/ || echo 000)
+          asset=$(grep -o '/assets/index-[A-Za-z0-9_-]*\.js' /tmp/r 2>/dev/null | head -1 | sed 's#/assets/##')
           if grep -qi "has been suspended" /tmp/b 2>/dev/null; then state=suspended; elif [ "$code" = "200" ]; then state=up; else state=other; fi
-          echo "code=$code" >> "$GITHUB_OUTPUT"; echo "root=$root" >> "$GITHUB_OUTPUT"; echo "state=$state" >> "$GITHUB_OUTPUT"
+          echo "code=$code" >> "$GITHUB_OUTPUT"; echo "root=$root" >> "$GITHUB_OUTPUT"; echo "asset=$asset" >> "$GITHUB_OUTPUT"; echo "state=$state" >> "$GITHUB_OUTPUT"
           echo "health=$code root=$root state=$state"
-      - name: "RESULT state=${{ steps.ping.outputs.state }} health=${{ steps.ping.outputs.code }} root=${{ steps.ping.outputs.root }}"
+      - name: "RESULT state=${{ steps.ping.outputs.state }} health=${{ steps.ping.outputs.code }} root=${{ steps.ping.outputs.root }} build=${{ steps.ping.outputs.asset }}"
         run: echo done
