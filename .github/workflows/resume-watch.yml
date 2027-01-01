@@ -1,0 +1,52 @@
+# Render suspended the server (free hours used up) until the next billing period. Commits pushed while it was suspended
+# were never deployed, and a resumed server comes back with the OLD code. So this waits for the server to answer again and
+# then pushes one empty commit, which makes Render deploy the newest code. It checks every minute for ~5.5 hours and then
+# starts itself again (up to 5 rounds = about a day). Start it by hand from the Actions tab. Free: the repo is public.
+name: Wait for server, then redeploy
+
+on:
+  workflow_dispatch:
+    inputs:
+      round:
+        description: "round number (set by the workflow itself)"
+        default: "1"
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: resume-watch
+  cancel-in-progress: false
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 345
+    steps:
+      - uses: actions/checkout@v4
+      - name: Wait until the server answers, then trigger the deploy
+        env:
+          ROUND: ${{ inputs.round }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          end=$((SECONDS + 330*60))
+          while [ "$SECONDS" -lt "$end" ]; do
+            code=$(curl -s -o /tmp/b -m 90 -w "%{http_code}" https://chat-app-jjcg.onrender.com/api/health || echo 000)
+            echo "$(date -u +%H:%M:%S) -> $code"
+            if [ "$code" = "200" ] && ! grep -qi "has been suspended" /tmp/b; then
+              echo "The server is back - pushing an empty commit so Render deploys the newest code"
+              git config user.name "github-actions"
+              git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+              git commit --allow-empty -m "Redeploy: the server is back, deploy the newest code"
+              git push origin HEAD:main
+              exit 0
+            fi
+            sleep 60
+          done
+          if [ "${ROUND:-1}" -lt 5 ]; then
+            echo "Not back yet - starting round $(( ${ROUND:-1} + 1 ))"
+            gh workflow run resume-watch.yml --repo "$GITHUB_REPOSITORY" --ref main -f round=$(( ${ROUND:-1} + 1 )) || true
+          else
+            echo "Still not back after 5 rounds - check the Render dashboard"
+          fi
