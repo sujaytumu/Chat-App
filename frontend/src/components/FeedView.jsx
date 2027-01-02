@@ -627,12 +627,19 @@ const PostSong = ({ song, id }) => {
     };
     songs.set(id, entry);
     const card = btn.current?.closest("article");
+    // Start downloading this post's song while it is still a couple of screens away, so it plays the instant the post arrives.
+    let near;
+    if (card && typeof IntersectionObserver !== "undefined") {
+      near = new IntersectionObserver((es) => { if (es.some((x) => x.isIntersecting)) { getAudio(); near?.disconnect(); } }, { rootMargin: "1400px 0px" });
+      near.observe(card);
+    }
     let io;
     if (card && typeof IntersectionObserver !== "undefined") {
       io = new IntersectionObserver((es) => { entry.ratio = es[es.length - 1].intersectionRatio; pickSong(); }, { threshold: [0, 0.25, 0.4, 0.55, 0.7, 0.85, 1] });
       io.observe(card);
     }
     return () => {
+      near?.disconnect();
       io?.disconnect();
       songs.delete(id);
       if (activeSong === id) activeSong = null;

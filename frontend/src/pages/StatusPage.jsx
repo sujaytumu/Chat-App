@@ -7,7 +7,7 @@ import { createPortal } from "react-dom";
 import { axiosInstance } from "../lib/axios";
 import { useAuthStore } from "../store/useAuthStore";
 import CreateStatusModal from "../components/CreateStatusModal";
-import StatusViewer from "../components/StatusViewer";
+import StatusViewer, { warmSong } from "../components/StatusViewer";
 import HighlightsRow from "../components/HighlightsRow";
 import HighlightSheet from "../components/HighlightSheet";
 import PlaylistsCard from "../components/PlaylistsCard";
@@ -54,6 +54,13 @@ const StatusPage = () => {
   const scrollRef = useScrollMemory("updates");
   const { authUser } = useAuthStore();
   const [feed, setFeed] = useState({ myStatuses: [], others: [] });
+  // Songs of the statuses people are about to open are downloaded as soon as the list is here, so the music starts the
+  // moment a status opens instead of a few seconds later (unseen ones first).
+  useEffect(() => {
+    const all = [...feed.others.filter((o) => o.hasUnseen), ...feed.others.filter((o) => !o.hasUnseen), { statuses: feed.myStatuses }];
+    let n = 0;
+    for (const o of all) for (const st of o.statuses || []) if (st.song?.url && n++ < 10) warmSong(st.song.url);
+  }, [feed]);
   const [isLoading, setIsLoading] = useState(true);
   // People whose updates you muted: they move to "Muted updates" at the bottom (kept on this device).
   // "always" mutes are a list of ids; timed ones (8 hours / 1 week) are id -> end time and fade out by themselves.

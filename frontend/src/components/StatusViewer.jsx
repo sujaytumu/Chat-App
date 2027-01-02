@@ -42,7 +42,7 @@ const ago = (iso) => {
 // onAddToHighlight(status): my own live status -> "save to highlights". onEditHighlight(highlight): rename / manage.
 // Songs already being downloaded in the background, so the music starts the instant a status opens.
 const warmedSongs = new Map();
-const warmSong = (url) => {
+export const warmSong = (url) => {
   if (!url || warmedSongs.has(url) || typeof Audio === "undefined") return;
   try {
     const a = new Audio();
