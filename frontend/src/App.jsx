@@ -36,6 +36,7 @@ import { useChatStore } from "./store/useChatStore";
 import { notePath } from "./lib/tabNav";
 import { startVersionWatcher, GlobalUpdatePill, UpdatePopup } from "./lib/versionCheck";
 import ApkUpdateNotice from "./components/ApkUpdateNotice";
+import OpenInAppBar from "./components/OpenInAppBar";
 import { installMediaGuard } from "./lib/mediaGuard";
 import { syncPrefsToWorker } from "./lib/soundSettings";
 import { syncQuietHours, refreshQuietHoursZone } from "./lib/quietHours";
@@ -300,6 +301,7 @@ const App = () => {
       {authUser && <GlobalUpdatePill />}
       {authUser && <UpdatePopup />}
       {authUser && <ApkUpdateNotice />}
+      <OpenInAppBar />
       {authUser && <CallKeepAlive />}
       {authUser && <ProfileLinkHandler />}
       {authUser && <ReminderListener />}

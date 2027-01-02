@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import WhatsAppLogo from "./icons/WhatsAppLogo";
 import { createPortal } from "react-dom";
 import toast from "react-hot-toast";
 import { optimizeImage } from "../lib/cdn";
@@ -57,7 +58,7 @@ const ForwardMessageModal = ({ message, messages, onClose }) => {
   };
 
   const actions = [
-    shareText && { label: "WhatsApp", icon: <MessageCircle size={26} />, onClick: whatsapp, cls: "bg-[#25D366] text-white" },
+    shareText && { label: "WhatsApp", icon: <WhatsAppLogo size={30} />, onClick: whatsapp, cls: "bg-[#25D366] text-white" },
     shareText && { label: "Copy", icon: <Link2 size={24} />, onClick: copy, cls: "bg-white/10 text-white" },
     shareText && { label: "Share", icon: <Share2 size={24} />, onClick: system, cls: "bg-white/10 text-white" },
   ].filter(Boolean);

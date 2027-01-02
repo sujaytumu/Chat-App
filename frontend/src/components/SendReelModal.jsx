@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import WhatsAppLogo from "./icons/WhatsAppLogo";
 import { Send, Check, Link2, Search, Share2, MessageCircle, Users } from "lucide-react";
 import toast from "react-hot-toast";
 import { axiosInstance } from "../lib/axios";
@@ -80,7 +81,7 @@ const SendReelModal = ({ reel, post, onClose }) => {
   };
 
   const actions = [
-    { label: "WhatsApp", icon: <MessageCircle size={26} />, onClick: whatsapp, cls: "bg-[#25D366] text-white" },
+    { label: "WhatsApp", icon: <WhatsAppLogo size={30} />, onClick: whatsapp, cls: "bg-[#25D366] text-white" },
     { label: "Copy link", icon: <Link2 size={24} />, onClick: copyLink, cls: "bg-white/10 text-white" },
     { label: "Share", icon: <Share2 size={24} />, onClick: link, cls: "bg-white/10 text-white" },
   ];
