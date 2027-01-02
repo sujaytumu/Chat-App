@@ -40,6 +40,16 @@
                 <data android:mimeType="video/*" />
             </intent-filter>
 
+            <!-- Shared reel / post links (https://chat-app-jjcg.onrender.com/reels?r=...): open the app, and only go to the
+                 browser when the app is not installed -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="chat-app-jjcg.onrender.com" android:pathPrefix="/reels" />
+                <data android:scheme="https" android:host="chat-app-jjcg.onrender.com" android:pathPrefix="/post" />
+            </intent-filter>
+
             <!-- talkies://pay?pay=ok : the payment page in the browser hands the person back to the app -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />

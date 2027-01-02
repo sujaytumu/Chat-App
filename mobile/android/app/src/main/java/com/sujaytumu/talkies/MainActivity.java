@@ -162,6 +162,24 @@ public class MainActivity extends BridgeActivity {
         }
     }
 
+    /**
+     * A shared reel / post link tapped anywhere (chat, WhatsApp, browser...): the app opens straight on that reel or
+     * post. Only links to our own site are taken; everything else is left alone.
+     */
+    private void handleWebLink(Intent intent) {
+        try {
+            if (intent == null || !Intent.ACTION_VIEW.equals(intent.getAction()) || intent.getData() == null) return;
+            android.net.Uri d = intent.getData();
+            if (!"https".equals(d.getScheme()) || !"chat-app-jjcg.onrender.com".equals(d.getHost())) return;
+            String path = d.getPath();
+            if (path == null || !(path.startsWith("/reels") || path.startsWith("/post"))) return;
+            WebView w = getBridge() != null ? getBridge().getWebView() : null;
+            if (w == null) return;
+            w.loadUrl(d.toString());
+        } catch (Exception ignored) {
+        }
+    }
+
     private void keepPageAliveForCall() {
         if (!callActive || getBridge() == null) return;
         WebView w = getBridge().getWebView();
@@ -191,6 +209,7 @@ public class MainActivity extends BridgeActivity {
         showOverLockScreenIfCall(intent);
         TalkiesPushPlugin.handleIntent(intent);
         handlePayReturn(intent);
+        handleWebLink(intent);
         ShareHelper.handle(this, intent);
     }
 
@@ -226,6 +245,7 @@ public class MainActivity extends BridgeActivity {
         super.onCreate(savedInstanceState);
         TalkiesPushPlugin.handleIntent(getIntent());
         handlePayReturn(getIntent());
+        handleWebLink(getIntent());
         ShareHelper.handle(this, getIntent());
 
         // Make the page render exactly as it does in Chrome: ignore the system

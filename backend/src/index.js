@@ -139,6 +139,22 @@ app.use("/api/scheduled", scheduledRoutes);
 app.use("/api/broadcasts", broadcastRoutes);
 
 // Tiny wake-up / keep-alive endpoint (no database, no auth).
+// Android "App Links": tells the phone that links to this site (shared reels and posts) belong to the Talkies app,
+// so tapping one opens the app instead of the browser. The value is the SHA-256 fingerprint of the key that signs the APK.
+app.get("/.well-known/assetlinks.json", (req, res) => {
+  res.setHeader("Cache-Control", "public, max-age=3600");
+  res.json([
+    {
+      relation: ["delegate_permission/common.handle_all_urls"],
+      target: {
+        namespace: "android_app",
+        package_name: "com.sujaytumu.talkies",
+        sha256_cert_fingerprints: ["ED:C6:31:63:76:7E:15:57:71:BA:7B:C6:1E:26:16:7E:C5:2A:88:47:3A:CE:42:CF:BB:F5:06:41:85:D8:1B:2E"],
+      },
+    },
+  ]);
+});
+
 app.get("/api/health", (req, res) => {
   res.setHeader("Cache-Control", "no-store");
   res.status(200).send("ok");
