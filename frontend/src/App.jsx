@@ -35,6 +35,7 @@ import { useEffect, useRef, useState, lazy, Suspense } from "react";
 import { useChatStore } from "./store/useChatStore";
 import { notePath } from "./lib/tabNav";
 import { startVersionWatcher, GlobalUpdatePill, UpdatePopup } from "./lib/versionCheck";
+import ApkUpdateNotice from "./components/ApkUpdateNotice";
 import { installMediaGuard } from "./lib/mediaGuard";
 import { syncPrefsToWorker } from "./lib/soundSettings";
 import { syncQuietHours, refreshQuietHoursZone } from "./lib/quietHours";
@@ -298,6 +299,7 @@ const App = () => {
       {authUser && <NotificationManager />}
       {authUser && <GlobalUpdatePill />}
       {authUser && <UpdatePopup />}
+      {authUser && <ApkUpdateNotice />}
       {authUser && <CallKeepAlive />}
       {authUser && <ProfileLinkHandler />}
       {authUser && <ReminderListener />}

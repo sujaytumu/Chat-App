@@ -3,7 +3,7 @@
   "appName": "Talkies",
   "webDir": "www",
   "backgroundColor": "#FFFFFF",
-  "appendUserAgent": "TalkiesApp",
+  "appendUserAgent": "TalkiesApp/2",
   "server": {
     "url": "https://chat-app-jjcg.onrender.com",
     "cleartext": false,
