@@ -18,7 +18,7 @@ import SendReelModal from "../components/SendReelModal";
 import StatusMusicSheet from "../components/StatusMusicSheet";
 import StatusAudienceSheet, { audienceLabel } from "../components/StatusAudienceSheet";
 import { SongBars } from "../components/StatusSong";
-import { ReelHeart, ReelComment, ReelRepost, ReelSend, ReelSave, ReelMenu } from "../components/icons/ReelIcons";
+import { ReelHeart, ReelComment, ReelRepost, ReelWhatsApp, ReelSave, ReelMenu } from "../components/icons/ReelIcons";
 import { readFileAsBase64 } from "../lib/fileUtils";
 
 // Reels: short vertical videos from people you can see — swipe up for the next one, double-tap to like,
@@ -446,9 +446,9 @@ const ReelItem = ({ reel, active, muted, setMuted, soundBlocked, onLike, onComme
 
       <div className="absolute right-3 bottom-8 flex flex-col items-center gap-6 z-10">
         <Rail icon={ReelHeart} size={31} label={count(reel.likeCount)} active={reel.liked} fill={reel.liked} onClick={() => onLike(reel, !reel.liked)} />
-        <Rail icon={ReelComment} size={29} label={count(reel.comments)} onClick={() => onComments(reel)} />
+        <Rail icon={ReelComment} size={28} label={count(reel.comments)} onClick={() => onComments(reel)} />
         <Rail icon={ReelRepost} size={30} label={count(reel.reposts)} active={reel.reposted} onClick={() => onRepost(reel)} />
-        <Rail icon={ReelSend} size={28} label={count(reel.views)} onClick={() => onShare(reel)} />
+        <Rail icon={ReelWhatsApp} size={29} label={count(reel.views)} onClick={() => onShare(reel)} />
         <Rail icon={ReelSave} size={28} label={count(reel.saves)} fill={reel.saved} onClick={() => onSave(reel)} />
         <Rail icon={ReelMenu} size={27} onClick={() => onMenu(reel)} />
       </div>
